@@ -45,8 +45,6 @@ Item {
   property bool barHidden: false
   property string home: Quickshell.env("HOME")
   property string stateHome: home + "/.local/state"
-  // Client-side frost prototype: the wallpaper behind the floating strip.
-  property string wallpaperPath: ""
   property string omarchyConfigDir: home + "/.config/omarchy"
   property var fallbackBarConfig: ({
     position: "top",
@@ -1053,25 +1051,6 @@ Item {
 
   Component.onCompleted: applyBarConfig()
 
-  Process {
-    id: wallpaperLinkProc
-    running: true
-    command: ["readlink", "-f", root.stateHome + "/omarchy/current/background"]
-    stdout: SplitParser {
-      onRead: function(line) {
-        var p = String(line || "").trim()
-        if (p) root.wallpaperPath = p
-      }
-    }
-  }
-  // A theme switch repoints the background link; resolve it again.
-  FileView {
-    path: root.stateHome + "/omarchy/current"
-    watchChanges: true
-    printErrors: false
-    onFileChanged: wallpaperLinkProc.running = true
-  }
-
   function run(command) {
     if (!command) return
 
@@ -1832,9 +1811,9 @@ Item {
     // tall as the strip alone clips the strip's bottom edge and leaves an empty
     // band under it.
     readonly property int surfaceCrossSize: surfaceThickness + root.floatGap
-    // The client-side frost is clipped inside the strip; 2px keeps the strip's
-    // bottom antialiasing off the surface edge.
-    readonly property int surfacePad: 2
+    // Room past the strip's inner edge for the rounded frost mask: with the
+    // surface flush to the strip, niri clipped the bottom half of each end cap.
+    readonly property int surfacePad: Math.max(2, root.effectiveCornerRadius + 2)
     readonly property int surfaceExtent: surfaceCrossSize + surfacePad
     readonly property bool surfaceVertical: surfaceEdge === "left" || surfaceEdge === "right"
     implicitWidth: surfaceVertical ? surfaceExtent : 0
@@ -1883,8 +1862,15 @@ Item {
 
     Component.onCompleted: if (!cutoutPending) cutoutWaitOver = true
     onThicknessChanged: followLater.restart()
-    // The bar frosts itself; tell the compositor it has no blur region.
-    BackgroundEffect.blurRegion: Region {}
+    BackgroundEffect.blurRegion: Region {
+      // Aligned with the strip; the surface pad below leaves niri's binary mask
+      // room to draw the rounded end caps instead of clipping them.
+      x: Math.round(barBlurAnchor.x)
+      y: Math.round(barBlurAnchor.y)
+      width: Math.max(0, Math.round(barBlurAnchor.width))
+      height: Math.max(0, Math.round(barBlurAnchor.height))
+      radius: root.effectiveCornerRadius
+    }
 
     Connections {
       target: root
@@ -1998,6 +1984,18 @@ Item {
       id: noInputRegion
     }
 
+    // A stationary stand-in at the strip's resting geometry, declared before the
+    // strip itself: niri blurs the rectangle it is handed, so the region must not
+    // ride the boot reveal's animation.
+    Item {
+      id: barBlurAnchor
+      x: root.position === "right" ? parent.width - barWindow.thickness - root.floatGap : root.floatGap
+      y: root.position === "bottom" ? parent.height - barWindow.thickness - root.floatGap : root.floatGap
+      width: root.vertical ? barWindow.thickness : Math.max(0, parent.width - root.floatGap * 2)
+      height: root.vertical ? Math.max(0, parent.height - root.floatGap * 2) : barWindow.thickness
+      visible: false
+    }
+
     // The bar itself, along its screen edge.
     Item {
       id: barStrip
@@ -2019,67 +2017,28 @@ Item {
       width: root.vertical ? barWindow.thickness : Math.max(0, parent.width - root.floatGap * 2)
       height: root.vertical ? Math.max(0, parent.height - root.floatGap * 2) : barWindow.thickness
 
-      // The strip's position in screen coordinates, for cropping the wallpaper.
-      readonly property int stripScreenX: root.position === "right"
-        ? Math.max(0, (barWindow.screen ? barWindow.screen.width : 0) - barWindow.thickness - root.floatGap)
-        : root.floatGap
-      readonly property int stripScreenY: root.position === "bottom"
-        ? Math.max(0, (barWindow.screen ? barWindow.screen.height : 0) - barWindow.thickness - root.floatGap)
-        : root.floatGap
-
-      // Client-side frost: blur the wallpaper in-process and clip it with a
-      // rounded mask, so the frost edge gets Qt's AA instead of niri's binary
-      // blur mask. The source is a full-screen wallpaper texture cropped to
-      // the strip; the effect item and mask are both strip-sized.
-      Image {
-        id: frostWallpaper
-        x: -barStrip.stripScreenX
-        y: -barStrip.stripScreenY
-        width: Math.max(0, barWindow.screen ? barWindow.screen.width : parent.width)
-        height: Math.max(0, barWindow.screen ? barWindow.screen.height : parent.height)
-        source: root.wallpaperPath ? Util.fileUrl(root.wallpaperPath) : ""
-        sourceSize.width: Math.ceil(width * (barWindow.screen ? barWindow.screen.devicePixelRatio : 1))
-        sourceSize.height: Math.ceil(height * (barWindow.screen ? barWindow.screen.devicePixelRatio : 1))
-        fillMode: Image.PreserveAspectCrop
-        asynchronous: true
-        cache: true
-        smooth: true
-        mipmap: true
-        visible: false
-        layer.enabled: true
-      }
-
+      // Dark rim over the rounded silhouette: niri's blur mask is hard-edged,
+      // so its stepped edge shows through the translucent fill as a torn
+      // fringe. Drawn under the fill and straddling the edge by half a pixel,
+      // it hides the step and disappears on black instead of drawing a light
+      // outline there. The straight top highlight and bottom shade stay as
+      // they were.
       Item {
-        id: frostLayer
+        id: barCapRim
         anchors.fill: parent
-        visible: !root.transparent && root.wallpaperPath !== ""
-        layer.enabled: true
-        layer.effect: MultiEffect {
-          blurEnabled: true
-          blur: 1.0
-          blurMax: 24
-          autoPaddingEnabled: false
-          maskEnabled: true
-          maskSource: frostMask
-        }
+        visible: !root.transparent
 
-        ShaderEffectSource {
-          anchors.fill: parent
-          sourceItem: frostWallpaper
-          sourceRect: Qt.rect(barStrip.stripScreenX, barStrip.stripScreenY, width, height)
-          live: true
-          recursive: false
+        Rectangle {
+          x: -0.5
+          y: -0.5
+          width: barCapRim.width + 1
+          height: barCapRim.height + 1
+          radius: root.effectiveCornerRadius + 0.5
+          antialiasing: true
+          color: "transparent"
+          border.width: 1
+          border.color: root.barBottomEdge
         }
-      }
-
-      Rectangle {
-        id: frostMask
-        anchors.fill: parent
-        z: -1
-        visible: !root.transparent && root.wallpaperPath !== ""
-        layer.enabled: true
-        radius: root.effectiveCornerRadius
-        color: "black"
       }
 
       Rectangle {

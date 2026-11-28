@@ -208,7 +208,7 @@ cd onarchi
 
 | 领域 | 状态 |
 |---|---|
-| 浮动 bar（间隙、圆角、霜化） | 接进上游新的 `barStrip`；霜化改为客户端：bar 自己用 `MultiEffect` 模糊壁纸、用圆角 mask 裁切，两端是 Qt 的 AA；niri 侧不再有 `xray`/background-effect 规则。`exclusiveZone` 现在算上 `floatGap`，窗口与条带之间不再多出一圈死桌面 |
+| 浮动 bar（间隙、圆角、霜化） | 接进上游新的 `barStrip`；`exclusiveZone` 现在算上 `floatGap`，窗口与条带之间不再多出一圈死桌面 |
 | 显示器分辨率档位滑块 | **2026-11-05 已退役**（用户决定），在上游重写 `panels/monitor/Panel.qml`（+1044/−289）之前动手。235 行实现连同 14 hunk 差分、`omarchy-niri-monitor-modes` 垫片、模型测试与恢复步骤归档在 `~/.local/state/backups/omarchy-pre-ff-quattro-*/retired-monitor-panel/` |
 | 电池充电阈值（sysfs 优先） | 保留，并吸收上游改进：电池路径由 UPower 解析，不再用 `BAT*` 通配 |
 | `Niri.qml` 合成器垫片 | 当前 456 行：`monitors`、`monitorFor`、`toplevels`、`refresh*`、`dispatch`，以及 `fullscreenOn` —— 后者因为 `niri msg windows` 不报告全屏标志，改为拿窗口的 `tile_size` 与输出的逻辑尺寸比对（全屏时两者恰好相等） |
