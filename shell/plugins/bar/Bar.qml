@@ -2017,51 +2017,27 @@ Item {
       width: root.vertical ? barWindow.thickness : Math.max(0, parent.width - root.floatGap * 2)
       height: root.vertical ? Math.max(0, parent.height - root.floatGap * 2) : barWindow.thickness
 
-      // The 1px edge profile wraps around the rounded ends and straddles the
-      // fill edge, where niri's non-antialiased blur mask ends; without it the
-      // mask's stepped edge reads as a torn fringe. Drawn under the fill so
-      // only the outer half of the stroke remains visible.
+      // Dark rim over the rounded silhouette: niri's blur mask is hard-edged,
+      // so its stepped edge shows through the translucent fill as a torn
+      // fringe. Drawn under the fill and straddling the edge by half a pixel,
+      // it hides the step and disappears on black instead of drawing a light
+      // outline there. The straight top highlight and bottom shade stay as
+      // they were.
       Item {
-        id: barEdgeProfile
+        id: barCapRim
         anchors.fill: parent
         visible: !root.transparent
 
-        Item {
+        Rectangle {
           x: -0.5
           y: -0.5
-          width: root.vertical ? parent.width / 2 + 0.5 : parent.width + 1
-          height: root.vertical ? parent.height + 1 : parent.height / 2 + 0.5
-          clip: true
-
-          Rectangle {
-            width: barEdgeProfile.width + 1
-            height: barEdgeProfile.height + 1
-            radius: root.effectiveCornerRadius + 0.5
-            antialiasing: true
-            color: "transparent"
-            border.width: 1
-            border.color: root.barTopEdge
-          }
-        }
-
-        Item {
-          x: root.vertical ? parent.width / 2 : -0.5
-          y: root.vertical ? -0.5 : parent.height / 2
-          width: root.vertical ? parent.width / 2 + 0.5 : parent.width + 1
-          height: root.vertical ? parent.height + 1 : parent.height / 2 + 0.5
-          clip: true
-
-          Rectangle {
-            x: root.vertical ? -parent.width : 0
-            y: root.vertical ? 0 : -parent.height
-            width: barEdgeProfile.width + 1
-            height: barEdgeProfile.height + 1
-            radius: root.effectiveCornerRadius + 0.5
-            antialiasing: true
-            color: "transparent"
-            border.width: 1
-            border.color: root.barBottomEdge
-          }
+          width: barCapRim.width + 1
+          height: barCapRim.height + 1
+          radius: root.effectiveCornerRadius + 0.5
+          antialiasing: true
+          color: "transparent"
+          border.width: 1
+          border.color: root.barBottomEdge
         }
       }
 
@@ -2075,6 +2051,26 @@ Item {
           GradientStop { position: 0.0; color: root.barFillTop }
           GradientStop { position: 1.0; color: root.barFillBottom }
         }
+      }
+
+      Rectangle {
+        id: barTopHighlight
+        x: root.vertical ? 0 : Math.round(root.effectiveCornerRadius)
+        y: root.vertical ? Math.round(root.effectiveCornerRadius) : 0
+        width: root.vertical ? 1 : Math.max(0, parent.width - Math.round(root.effectiveCornerRadius) * 2)
+        height: root.vertical ? Math.max(0, parent.height - Math.round(root.effectiveCornerRadius) * 2) : 1
+        color: root.barTopEdge
+        visible: !root.transparent
+      }
+
+      Rectangle {
+        id: barBottomShade
+        x: root.vertical ? parent.width - 1 : Math.round(root.effectiveCornerRadius)
+        y: root.vertical ? Math.round(root.effectiveCornerRadius) : parent.height - 1
+        width: root.vertical ? 1 : Math.max(0, parent.width - Math.round(root.effectiveCornerRadius) * 2)
+        height: root.vertical ? Math.max(0, parent.height - Math.round(root.effectiveCornerRadius) * 2) : 1
+        color: root.barBottomEdge
+        visible: !root.transparent
       }
 
       Loader {

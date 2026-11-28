@@ -880,7 +880,7 @@ modeline** 提供，不在 niri 的模式列表里，所以新面板看不到。
 
 bar 仍无法用 region 抗锯齿：niri 的 `ext_background_effect` 遮罩在圆角端帽上是硬边，透过半透明填充就是碎边。最终保留 bar 的 client frost，把 region 与填充对齐，并让 **surface 内侧多留 `cornerRadius + 2` 的 pad**（`exclusiveZone` 不变）：niri 的遮罩有空间画完整圆角端帽，不再被 surface 边缘裁成碎边，也不用加边框。补丁因此 52 文件 / 151 hunk / 3515 行，md5 `813b5c6ee5617e237a0ebf58d17539f8`。
 
-**2026-11-28 更正**：surface pad 只解决"遮罩被 surface 边缘裁断"；遮罩自身的台阶还在——region 与填充对齐后，Quickshell 把圆角 region 拆成 1px 横条，硬边正好落在填充 0.32 alpha 的抗锯齿边上，bar 两端仍读成碎边。menu 的同类遮罩看不出来，是因为它内缩 2px、有 1px 亮边，且卡片背后的壁纸平坦。bar 不能照抄内缩：2px 内缩在 0.32 alpha 下会露出一圈更明显的暗环。现在的做法是把原有的 1px 顶边高光/底边暗线改成绕过两端圆头、向外跨 0.5 逻辑像素的 1px 描边，画在填充下面盖住遮罩硬边；颜色仍取 `barTopEdge`/`barBottomEdge`，没有新增独立边框。8x 截图对比两端已平滑，1x 全条正常。补丁 52 文件 / 155 hunk / 3626 行，md5 `2090a79a4e354bc201e0b163b7c05d49`（含 2026-11-28 的 Rime badge 与端帽包边）。
+**2026-11-28 更正**：surface pad 只解决"遮罩被 surface 边缘裁断"；遮罩自身的台阶还在——region 与填充对齐后，Quickshell 把圆角 region 拆成 1px 横条，硬边正好落在填充 0.32 alpha 的抗锯齿边上，bar 两端仍读成碎边。menu 的同类遮罩看不出来，是因为它内缩 2px、有 1px 亮边，且卡片背后的壁纸平坦。bar 不能照抄内缩：2px 内缩在 0.32 alpha 下会露出一圈更明显的暗环。第一版把 1px 顶边高光/底边暗线绕过圆头、向外跨 0.5px，亮底上干净，但黑底会在两端画出一圈白边。最终改成：在填充下面画一圈 1px 深色 rim（`barBottomEdge`），同样跨 0.5px，专盖遮罩台阶；顶边高光和底边暗线恢复原来的直线。黑底时 rim 与背景一起消失，亮底时它只留下一道很淡的暗边。8x 对比亮/黑两种底都干净，1x 全条正常。补丁 52 文件 / 155 hunk / 3622 行，md5 `13ae069a6a950d4d1db812f50149d1f1`（含 2026-11-28 的 Rime badge 与端帽深色 rim）。
 
 ---
 
