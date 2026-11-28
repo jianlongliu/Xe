@@ -880,6 +880,8 @@ modeline** 提供，不在 niri 的模式列表里，所以新面板看不到。
 
 bar 仍无法用 region 抗锯齿：niri 的 `ext_background_effect` 遮罩在圆角端帽上是硬边，透过半透明填充就是碎边。最终保留 bar 的 client frost，把 region 与填充对齐，并让 **surface 内侧多留 `cornerRadius + 2` 的 pad**（`exclusiveZone` 不变）：niri 的遮罩有空间画完整圆角端帽，不再被 surface 边缘裁成碎边，也不用加边框。补丁因此 52 文件 / 151 hunk / 3515 行，md5 `813b5c6ee5617e237a0ebf58d17539f8`。
 
+**2026-11-28 更正**：surface pad 只解决"遮罩被 surface 边缘裁断"；遮罩自身的台阶还在——region 与填充对齐后，Quickshell 把圆角 region 拆成 1px 横条，硬边正好落在填充 0.32 alpha 的抗锯齿边上，bar 两端仍读成碎边。menu 的同类遮罩看不出来，是因为它内缩 2px、有 1px 亮边，且卡片背后的壁纸平坦。bar 不能照抄内缩：2px 内缩在 0.32 alpha 下会露出一圈更明显的暗环。现在的做法是把原有的 1px 顶边高光/底边暗线改成绕过两端圆头、向外跨 0.5 逻辑像素的 1px 描边，画在填充下面盖住遮罩硬边；颜色仍取 `barTopEdge`/`barBottomEdge`，没有新增独立边框。8x 截图对比两端已平滑，1x 全条正常。补丁 52 文件 / 155 hunk / 3626 行，md5 `2090a79a4e354bc201e0b163b7c05d49`（含 2026-11-28 的 Rime badge 与端帽包边）。
+
 ---
 
 ### 8.32 审计分流：上游 vs 下游（2026-11-28）
