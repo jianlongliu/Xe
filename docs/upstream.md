@@ -882,6 +882,8 @@ bar 仍无法用 region 抗锯齿：niri 的 `ext_background_effect` 遮罩在�
 
 **2026-11-28 更正**：surface pad 只解决"遮罩被 surface 边缘裁断"；遮罩自身的台阶还在——region 与填充对齐后，Quickshell 把圆角 region 拆成 1px 横条，硬边正好落在填充 0.32 alpha 的抗锯齿边上，bar 两端仍读成碎边。menu 的同类遮罩看不出来，是因为它内缩 2px、有 1px 亮边，且卡片背后的壁纸平坦。bar 不能照抄内缩：2px 内缩在 0.32 alpha 下会露出一圈更明显的暗环。第一版把 1px 顶边高光/底边暗线绕过圆头、向外跨 0.5px，亮底上干净，但黑底会在两端画出一圈白边。最终改成：在填充下面画一圈 1px 深色 rim（`barBottomEdge`），同样跨 0.5px，专盖遮罩台阶；顶边高光和底边暗线恢复原来的直线。黑底时 rim 与背景一起消失，亮底时它只留下一道很淡的暗边。8x 对比亮/黑两种底都干净，1x 全条正常。补丁 52 文件 / 155 hunk / 3622 行，md5 `13ae069a6a950d4d1db812f50149d1f1`（含 2026-11-28 的 Rime badge 与端帽深色 rim）。
 
+**2026-11-28 客户端霜化（最终）**：niri 的遮罩无法 AA，改成 bar 自己画：隐藏的全屏壁纸 Image → `ShaderEffectSource` 裁出条带 → `MultiEffect` 模糊 + 同尺寸圆角 mask，圆角由 Qt 的 AA 决定。删掉 bar 的 `background-effect { xray false }` 规则（`~/.config/niri/effects.kdl` 与仓库 `niri-config/local/effects.kdl`），客户端显式下发空 region；主题切换由 `~/.local/state/omarchy/current` 的 `FileView` 重新解析壁纸链接。代价：霜化只跟壁纸，不跟 bar 后面的实时窗口。黑底 8x 两端圆角干净，空闲 CPU ~1%。补丁 52 文件 / 158 hunk / 3675 行，md5 `09b0e9496d54f506ff834767d2d9d991`。
+
 ---
 
 ### 8.32 审计分流：上游 vs 下游（2026-11-28）

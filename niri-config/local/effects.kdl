@@ -65,29 +65,12 @@ layer-rule {
     }
 }
 
-// Floating bar frost. Only `xray` is set here, NOT `blur true`: the rounded
-// region comes from the client, exactly like the status-bar popups below.
-// xray false (2026-10-04, user: "黑色背景下很怪"): the bar kept showing the blurred
-// WALLPAPER through itself, so over anything dark it read as a bright haze instead of
-// glass. It now frosts the live content behind it, like the menu/popups/OSD rules above.
-// The note below is the PREVIOUS setting (xray true, 2026-09-21 -> 2026-10-04), kept for
-// the measurement it records.
-// xray true (2026-09-21, user): blur the wallpaper alone. Measured against
-// xray false on a live desktop: mean 0.4% of pixels differ, max 12/255 -- i.e.
-// invisible -- because niri keeps tiled windows out of the bar's strip. The only
-// visible case is a FLOATING window dragged under the bar; flip to false if that
-// look is wanted back. The bar has to stay semi-transparent for any of it to show -- shell.toml's
-// [bar] background-alpha feeds Color.bar.background, and the plugin now keeps
-// that alpha instead of forcing it to 1.
-layer-rule {
-    match namespace="^omarchy-bar$"
-    background-effect {
-        xray false
-    }
-    // No compositor shadow: the floating strip carries its own edge profile
-    // (top highlight + bottom shade). A 30px soft shadow here reads as an
-    // extra background band around the bar (2026-11-27).
-}
+// Floating bar frost is painted by the shell: Bar.qml blurs the current
+// wallpaper in-process and masks it with the strip's rounded shape, so the
+// frost edge gets Qt's antialiasing. Nothing on the compositor side frosts
+// this layer, so there is no `background-effect` rule and no `xray` setting.
+// No compositor shadow either: the floating strip carries its own edge
+// profile, and a 30px soft shadow reads as an extra background band.
 
 // Omarchy menu (2026-09-21, user): real frosted glass over the live windows behind
 // the card -- the performance cost is accepted. Like the status-bar popups below,

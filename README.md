@@ -230,7 +230,7 @@ below exists because of that.
 
 | Area | State |
 |---|---|
-| Floating bar (float gap, rounded corners, frosted blur) | Grafted onto upstream's new `barStrip`. `exclusiveZone` now includes `floatGap`, so windows no longer sit a band of dead desktop below the strip |
+| Floating bar (float gap, rounded corners, frosted blur) | Grafted onto upstream's new `barStrip`. The frost is client-side: the bar blurs the wallpaper with `MultiEffect` and masks it with the rounded strip, so the ends are Qt-AA; niri has no `xray`/background-effect rule for it. `exclusiveZone` now includes `floatGap`, so windows no longer sit a band of dead desktop below the strip |
 | Monitor resolution tier slider | **Retired 2026-11-05** at the user's request, ahead of upstream's +1044/−289 rewrite of `panels/monitor/Panel.qml`. The 235-line implementation is archived under `~/.local/state/backups/omarchy-pre-ff-quattro-*/retired-monitor-panel/` with its 14-hunk diff, the `omarchy-niri-monitor-modes` shim, the model test and restore instructions |
 | Battery charge threshold (sysfs-first) | Kept, plus upstream's improvement: it resolves the battery through UPower instead of a `BAT*` glob |
 | `Niri.qml` compositor shim | Currently 456 lines: `monitors`, `monitorFor`, `toplevels`, `refresh*`, `dispatch`, and `fullscreenOn` — the last one because `niri msg windows` carries no fullscreen flag, so it compares a window's `tile_size` against the output's logical size (fullscreen tiles to exactly that) |

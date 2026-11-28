@@ -173,7 +173,7 @@ hyprctl 调用面有界、可直接映射。
 | `~/.local/share/omarchy/default/omarchy/omarchy-menu.jsonc` | **菜单指向 niri 真配置**（见 §8.6）；2026-09-19 给 `install.package` / `install.aur` / `remove.package` 加 `xdg-terminal-exec` 回退（§8 第 21 条）|
 | `~/.config/niri/config.kdl` | 编排器：`environment`/`spawn`/`animations`/`screenshot-path` + 6 个 `include`（§5.7）；`focus-ring` 在 `layout.kdl`，颜色由主题驱动（§5.6）|
 | `~/.config/niri/{input,monitor,layout,window-rules,effects,binds}.kdl` | 模块化拆分出的子配置（§5.7）：输入/显示器/布局/窗口规则(含圆角)/磨砂(effects)/按键 |
-| `~/.config/niri/effects.kdl` | flotbar 磨砂：给 `^omarchy-bar$` 配 `background-effect { xray … }`（圆角模糊区域由 bar 端下发，§8.8）；`xray` **2026-10-04 起为 `false`**（2026-09-19 首配即为 `false`，2026-09-21–10-04 曾为 `true`，实测三者不可分）|
+| `~/.config/niri/effects.kdl` | **bar 的磨砂不走 compositor**（2026-11-28 起）：`Bar.qml` 自己把壁纸用 `MultiEffect` 模糊、用圆角 mask 裁切，圆角由 Qt AA；`^omarchy-bar$` 没有 `background-effect`/`xray` 规则，客户端下发空 region（§8.8）|
 | `~/.config/omarchy/shell.json` | bar：`id` = `omarchy.bar`（**2026-10-04 起**：浮空实现并进官方 bar 目录，`cornerRadius` 那行同日删掉、回到 `Style.cornerRadius`，见 `docs/plugins.md` §5.4 / §8 第 43 条）、`floatGap` 8；`layout.left` = `jianlongliu.arch-logo` + `jianlongliu.workspaces`；`layout.right` 2026-09-19 摘掉空转的 `charlieras262.omablur`、并由 `ronald.input-sources` 取代 `ryuhzk.ime`；`layout.center` 同日摘掉 `omarchy.keyboard-layout`（与插件徽章重复，§8.11、§8.17）；2026-09-20 `layout.right` 的 `omarchy.power` 加 `"showPercentage": true`、`layout.center` 摘掉 `omarchy.system-update`（§8 第 28 条）|
 | `~/.config/ghostty/config` | 半透明 (`background-opacity = 0.85`) + 关自带模糊 (`background-blur-radius = 0`)，blur 交给 niri（§5.8） |
 

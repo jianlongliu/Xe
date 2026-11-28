@@ -1928,7 +1928,7 @@ index f1d243d23..32d7516a1 100644
  
        Image {
 diff --git a/shell/plugins/bar/Bar.qml b/shell/plugins/bar/Bar.qml
-index 91f713bfe..95512e236 100644
+index 91f713bfe..ca9c12d35 100644
 --- a/shell/plugins/bar/Bar.qml
 +++ b/shell/plugins/bar/Bar.qml
 @@ -2,6 +2,7 @@ import Quickshell
@@ -1939,7 +1939,16 @@ index 91f713bfe..95512e236 100644
  import QtQuick
  import QtQuick.Effects
  import QtQuick.Layouts
-@@ -51,6 +52,44 @@ Item {
+@@ -44,6 +45,8 @@ Item {
+   property bool barHidden: false
+   property string home: Quickshell.env("HOME")
+   property string stateHome: home + "/.local/state"
++  // Client-side frost prototype: the wallpaper behind the floating strip.
++  property string wallpaperPath: ""
+   property string omarchyConfigDir: home + "/.config/omarchy"
+   property var fallbackBarConfig: ({
+     position: "top",
+@@ -51,6 +54,44 @@ Item {
      layout: { left: [], centerBegin: [], center: [], centerEnd: [], right: [] }
    })
    property var layoutConfig: fallbackBarConfig.layout
@@ -1984,7 +1993,7 @@ index 91f713bfe..95512e236 100644
    property bool requestedTransparent: false
    property bool useTransparentForeground: false
    property bool transparent: false
-@@ -78,6 +117,21 @@ Item {
+@@ -78,6 +119,21 @@ Item {
    readonly property color glassBackground: Qt.rgba(background.r, background.g, background.b, Math.min(background.a, 0.35))
    property color urgent: Commons.Color.bar.active
  
@@ -2006,7 +2015,7 @@ index 91f713bfe..95512e236 100644
    // A theme change cross-fades the bar's colors. Cycling the background
    // between opaque, glassy and clear jumps, text color included.
    Behavior on barForeground { enabled: root.foregroundAnimationEnabled; ColorAnimation { duration: Style.duration(250); easing.type: Easing.OutCubic } }
-@@ -733,7 +787,7 @@ Item {
+@@ -733,7 +789,7 @@ Item {
    // The physical mode Hyprland reports for a screen, as hyprctl monitors does.
    // Qt's whole-number devicePixelRatio can't rebuild it at a fractional scale.
    function panelModeFor(screen) {
@@ -2015,7 +2024,7 @@ index 91f713bfe..95512e236 100644
      return monitor ? ({
        width: monitor.width,
        height: monitor.height,
-@@ -795,6 +849,12 @@ Item {
+@@ -795,6 +851,12 @@ Item {
      // moves and whatever its settings, so a config write builds just the
      // widgets it adds (layoutWidgets).
      layoutConfig = normalizeLayout(config.layout)
@@ -2028,7 +2037,7 @@ index 91f713bfe..95512e236 100644
      barConfigSerial++
    }
  
-@@ -910,7 +970,7 @@ Item {
+@@ -910,7 +972,7 @@ Item {
    // belongs. Empty until Hyprland reports one, which leaves panel routing on
    // its per-monitor fallback rather than guessing at an output.
    function focusedScreenName() {
@@ -2037,7 +2046,33 @@ index 91f713bfe..95512e236 100644
      return monitor ? String(monitor.name || "") : ""
    }
  
-@@ -1682,8 +1742,16 @@ Item {
+@@ -991,6 +1053,25 @@ Item {
+ 
+   Component.onCompleted: applyBarConfig()
+ 
++  Process {
++    id: wallpaperLinkProc
++    running: true
++    command: ["readlink", "-f", root.stateHome + "/omarchy/current/background"]
++    stdout: SplitParser {
++      onRead: function(line) {
++        var p = String(line || "").trim()
++        if (p) root.wallpaperPath = p
++      }
++    }
++  }
++  // A theme switch repoints the background link; resolve it again.
++  FileView {
++    path: root.stateHome + "/omarchy/current"
++    watchChanges: true
++    printErrors: false
++    onFileChanged: wallpaperLinkProc.running = true
++  }
++
+   function run(command) {
+     if (!command) return
+ 
+@@ -1682,8 +1763,16 @@ Item {
      visible: cutoutWaitOver || !cutoutPending
      // An explicit zone instead of Auto, so it moves with the surface's
      // thickness in the same commit (settle below).
@@ -2055,7 +2090,7 @@ index 91f713bfe..95512e236 100644
  
      // sameWindow, not identity: the drag records the QsWindow interface of
      // the slot's window, which is not this PanelWindow object itself.
-@@ -1693,10 +1761,10 @@ Item {
+@@ -1693,10 +1782,10 @@ Item {
      // Parked by its whole thickness, so none of it stays on screen however
      // thick a notch floor makes it.
      margins {
@@ -2070,7 +2105,7 @@ index 91f713bfe..95512e236 100644
      }
  
      anchors {
-@@ -1739,9 +1807,17 @@ Item {
+@@ -1739,9 +1828,17 @@ Item {
      // bar that waits for its notch floor maps at it.
      property string surfaceEdge: root.position
      property int surfaceThickness: thickness
@@ -2078,9 +2113,9 @@ index 91f713bfe..95512e236 100644
 +    // tall as the strip alone clips the strip's bottom edge and leaves an empty
 +    // band under it.
 +    readonly property int surfaceCrossSize: surfaceThickness + root.floatGap
-+    // Room past the strip's inner edge for the rounded frost mask: with the
-+    // surface flush to the strip, niri clipped the bottom half of each end cap.
-+    readonly property int surfacePad: Math.max(2, root.effectiveCornerRadius + 2)
++    // The client-side frost is clipped inside the strip; 2px keeps the strip's
++    // bottom antialiasing off the surface edge.
++    readonly property int surfacePad: 2
 +    readonly property int surfaceExtent: surfaceCrossSize + surfacePad
      readonly property bool surfaceVertical: surfaceEdge === "left" || surfaceEdge === "right"
 -    implicitWidth: surfaceVertical ? surfaceThickness : 0
@@ -2090,24 +2125,17 @@ index 91f713bfe..95512e236 100644
  
      property bool presented: false
      // clearing: waiting on a clear frame before resizing. revealing: waiting
-@@ -1786,6 +1862,16 @@ Item {
+@@ -1786,6 +1883,9 @@ Item {
  
      Component.onCompleted: if (!cutoutPending) cutoutWaitOver = true
      onThicknessChanged: followLater.restart()
-+    BackgroundEffect.blurRegion: Region {
-+      // Aligned with the strip; the surface pad below leaves niri's binary mask
-+      // room to draw the rounded end caps instead of clipping them.
-+      x: Math.round(barBlurAnchor.x)
-+      y: Math.round(barBlurAnchor.y)
-+      width: Math.max(0, Math.round(barBlurAnchor.width))
-+      height: Math.max(0, Math.round(barBlurAnchor.height))
-+      radius: root.effectiveCornerRadius
-+    }
++    // The bar frosts itself; tell the compositor it has no blur region.
++    BackgroundEffect.blurRegion: Region {}
 +
      Connections {
        target: root
        function onPositionChanged() { followLater.restart() }
-@@ -1833,7 +1919,7 @@ Item {
+@@ -1833,7 +1933,7 @@ Item {
            settleWatchdog.restart()
          } else {
            var span = barWindow.surfaceVertical ? barWindow.width : barWindow.height
@@ -2116,7 +2144,7 @@ index 91f713bfe..95512e236 100644
              barWindow.finishSettle()
              return
            }
-@@ -1847,51 +1933,144 @@ Item {
+@@ -1847,34 +1947,53 @@ Item {
      WlrLayershell.namespace: "omarchy-bar"
      WlrLayershell.layer: WlrLayer.Top
  
@@ -2179,32 +2207,18 @@ index 91f713bfe..95512e236 100644
 +    // workspace leaves fullscreen, or the layer remaps. The invisible strip
 +    // would then take the clicks meant for the top of the fullscreen window.
 +    mask: dragActive ? null : (underFullscreen ? noInputRegion : stripInputRegion)
-+
+ 
 +    Region {
 +      id: stripInputRegion
 +      item: barStrip
 +    }
- 
++
 +    // Upstream's empty region for the fullscreen case: it takes every click and
 +    // lets none through, so the faded strip cannot swallow the pointer.
      Region {
        id: noInputRegion
      }
- 
-+    // A stationary stand-in at the strip's resting geometry, declared before the
-+    // strip itself: niri blurs the rectangle it is handed, so the region must not
-+    // ride the boot reveal's animation.
-+    Item {
-+      id: barBlurAnchor
-+      x: root.position === "right" ? parent.width - barWindow.thickness - root.floatGap : root.floatGap
-+      y: root.position === "bottom" ? parent.height - barWindow.thickness - root.floatGap : root.floatGap
-+      width: root.vertical ? barWindow.thickness : Math.max(0, parent.width - root.floatGap * 2)
-+      height: root.vertical ? Math.max(0, parent.height - root.floatGap * 2) : barWindow.thickness
-+      visible: false
-+    }
-+
-     // The bar itself, along its screen edge.
-     Item {
+@@ -1884,14 +2003,115 @@ Item {
        id: barStrip
        opacity: barWindow.settle === "" && !barWindow.resizeDue ? 1 : 0
  
@@ -2228,28 +2242,67 @@ index 91f713bfe..95512e236 100644
 +      width: root.vertical ? barWindow.thickness : Math.max(0, parent.width - root.floatGap * 2)
 +      height: root.vertical ? Math.max(0, parent.height - root.floatGap * 2) : barWindow.thickness
 +
-+      // Dark rim over the rounded silhouette: niri's blur mask is hard-edged,
-+      // so its stepped edge shows through the translucent fill as a torn
-+      // fringe. Drawn under the fill and straddling the edge by half a pixel,
-+      // it hides the step and disappears on black instead of drawing a light
-+      // outline there. The straight top highlight and bottom shade stay as
-+      // they were.
-+      Item {
-+        id: barCapRim
-+        anchors.fill: parent
-+        visible: !root.transparent
++      // The strip's position in screen coordinates, for cropping the wallpaper.
++      readonly property int stripScreenX: root.position === "right"
++        ? Math.max(0, (barWindow.screen ? barWindow.screen.width : 0) - barWindow.thickness - root.floatGap)
++        : root.floatGap
++      readonly property int stripScreenY: root.position === "bottom"
++        ? Math.max(0, (barWindow.screen ? barWindow.screen.height : 0) - barWindow.thickness - root.floatGap)
++        : root.floatGap
 +
-+        Rectangle {
-+          x: -0.5
-+          y: -0.5
-+          width: barCapRim.width + 1
-+          height: barCapRim.height + 1
-+          radius: root.effectiveCornerRadius + 0.5
-+          antialiasing: true
-+          color: "transparent"
-+          border.width: 1
-+          border.color: root.barBottomEdge
++      // Client-side frost: blur the wallpaper in-process and clip it with a
++      // rounded mask, so the frost edge gets Qt's AA instead of niri's binary
++      // blur mask. The source is a full-screen wallpaper texture cropped to
++      // the strip; the effect item and mask are both strip-sized.
++      Image {
++        id: frostWallpaper
++        x: -barStrip.stripScreenX
++        y: -barStrip.stripScreenY
++        width: Math.max(0, barWindow.screen ? barWindow.screen.width : parent.width)
++        height: Math.max(0, barWindow.screen ? barWindow.screen.height : parent.height)
++        source: root.wallpaperPath ? Util.fileUrl(root.wallpaperPath) : ""
++        sourceSize.width: Math.ceil(width * (barWindow.screen ? barWindow.screen.devicePixelRatio : 1))
++        sourceSize.height: Math.ceil(height * (barWindow.screen ? barWindow.screen.devicePixelRatio : 1))
++        fillMode: Image.PreserveAspectCrop
++        asynchronous: true
++        cache: true
++        smooth: true
++        mipmap: true
++        visible: false
++        layer.enabled: true
++      }
++
++      Item {
++        id: frostLayer
++        anchors.fill: parent
++        visible: !root.transparent && root.wallpaperPath !== ""
++        layer.enabled: true
++        layer.effect: MultiEffect {
++          blurEnabled: true
++          blur: 1.0
++          blurMax: 24
++          autoPaddingEnabled: false
++          maskEnabled: true
++          maskSource: frostMask
 +        }
++
++        ShaderEffectSource {
++          anchors.fill: parent
++          sourceItem: frostWallpaper
++          sourceRect: Qt.rect(barStrip.stripScreenX, barStrip.stripScreenY, width, height)
++          live: true
++          recursive: false
++        }
++      }
++
++      Rectangle {
++        id: frostMask
++        anchors.fill: parent
++        z: -1
++        visible: !root.transparent && root.wallpaperPath !== ""
++        layer.enabled: true
++        radius: root.effectiveCornerRadius
++        color: "black"
 +      }
  
        Rectangle {
