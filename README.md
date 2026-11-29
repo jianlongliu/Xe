@@ -81,7 +81,7 @@ onarchi/
 │                     + the materal-recolor units; colours come from the Omarchy theme
 │                     + materal-recolor.service/.path; copy over your own, see its README
 ├── config/       <- upstream Omarchy's default config tree, untouched (NOT this machine's)
-├── default/, etc/, applications/, themes/, manual/, migrations/
+├── default/, etc/, applications/, icons/, themes/, manual/, migrations/
 │                     <- the rest of upstream Omarchy's tree, carried so the shell and its
 │                        migrations run against the same source the port was built from
 ├── test/         <- upstream's suites (test/cli, test/shell, acceptance.d) + this port's fixes
@@ -218,10 +218,12 @@ The port currently tracks upstream `quattro` at **`2ebf5971a`** (2026-11-27, the
 `v4.6.0-rc1` line plus three commits), fast-forwarded from `723072a55` on
 2026-11-27 — 593 commits, 3830 files, +167695/−106276. `v4.6.0-rc1` is a tag on
 `quattro` itself, not a separate release branch. The current `niri.patch` has
-**52 files / 155 hunks / 3626 lines**, md5
-`2090a79a4e354bc201e0b163b7c05d49` (untracked overlay files are separate). This
+**59 files / 175 hunks / 3888 lines**, md5
+`93232888ddab62bef847fd27a964193e` (untracked overlay files are separate). This
 sync updated the running tree, the overlay patch, and the vendored `bin/`/`shell/`
-source snapshot; the snapshot is now `2ebf5971a` as well.
+source snapshot; the snapshot is now `2ebf5971a` as well. Upstream `origin/quattro`
+has since moved to `a11b6a601`; `niri.patch` applies cleanly there, but the running
+tree has not been pulled past `2ebf5971a`.
 
 Upstream still has **no niri support** at `2ebf5971a`; Hyprland coupling remains, and everything
 below exists because of that.
@@ -235,7 +237,7 @@ below exists because of that.
 | Battery charge threshold (sysfs-first) | Kept, plus upstream's improvement: it resolves the battery through UPower instead of a `BAT*` glob |
 | `Niri.qml` compositor shim | Currently 456 lines: `monitors`, `monitorFor`, `toplevels`, `refresh*`, `dispatch`, and `fullscreenOn` — the last one because `niri msg windows` carries no fullscreen flag, so it compares a window's `tile_size` against the output's logical size (fullscreen tiles to exactly that) |
 | `OverlayWindow.qml` | Upstream file used by menu, clipboard and image picker. It read `Hyprland.monitors`, which is always empty on niri, so `contentReady` never became true and every panel rendered at opacity 0 — patched to `Niri`. The OSD no longer uses it: the port keeps a card-sized `PanelWindow` so the compositor-side blur cannot frost the whole display |
-| Default agent selector | Upstream 4.6 removed the Agent menu and made the panel account-first; a harness without a usage provider has no row to star. The port adds a collapsible **Default agent** row that enumerates installed harnesses with `omarchy-default-agent --installed` and writes the choice through `--select`. Current list: OpenCode, Grok, DeepSeek Harness, Ante, Antex; pi and commandcode are not installed and are not listed |
+| Default agent selector | Upstream 4.6 removed the Agent menu and made the panel account-first; a harness without a usage provider has no row to star. The port adds a collapsible **Default agent** row that enumerates installed harnesses with `omarchy-default-agent --installed` and writes the choice through `--select`. Current list: Pi, OpenCode, Grok, DeepSeek Harness, Ante, Antex; commandcode is not installed and its provider is explicitly disabled |
 | Toast frost | Upstream narrowed the notification surface and dropped the client blur region; the layer rule carried only `xray`, so nothing was frosted. Restored as a client-side `Region` + `blur true` in the rule |
 | Apps grid frost | Upstream's new `omarchy.dock` grid spans the screen and relies on Hyprland's `ignore_alpha`. Given a client region plus an `omarchy-dock-apps` layer rule. **The dock itself is disabled** (`disabledPlugins`): upstream draws it with no backdrop at all (`color: "transparent"`, no `Rectangle` behind the icons), and its default pins are apps this machine does not have |
 | Bar icon centring | `OpticalGlyph` reported the ink centre before rotation, so the pocket's mark (which turns 90° when it opens) was placed as if it had not. `BarIconButton` also gained `contentOffsetY` for glyphs whose ink is far shorter than their line box |

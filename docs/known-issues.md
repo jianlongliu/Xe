@@ -24,7 +24,7 @@
 | 多屏 / 旋转 / 热插拔未验收 | 双屏同号工作区、输出旋转行为未知 | 单屏已验收；双屏与旋转需夹具或真机 | [README](../README.md) |
 | 登录 / 锁屏 / 挂起 / 重启未复验 | 本轮源码同步后没有端到端证据 | 历史验收不能替代本次验收 | [README](../README.md) |
 | 初次安装 / 覆盖层自动检查未闭环 | 干净机器安装可能缺步骤 | 正反向 `git apply --check` 已过，但缺完整安装路径闸门 | [README](../README.md) |
-| 本机与仓库 2 份 systemd 单元差异 | 换机不可复现 | `omarchy-crash-watch.service`、`omarchy-picker-warmup.service` 本机有、仓库无 | [todo](todo.md) 本机卫生项 |
+| 本机与仓库 2 份 systemd 单元有差异 | 换机不可复现 | `omarchy-crash-watch.service`、`omarchy-picker-warmup.service` 仓库有 `default/systemd/user/` 副本，但本机 `~/.config/systemd/user/` 版本不同；不是缺失 | [todo](todo.md) 本机卫生项 |
 | 测试套件仍有上游遗留失败 / 跳过 | CI 与验收噪声 | 见 README 的「Test suite: what is left to upstream」 | [README](../README.md) |
 
 ## 维护项

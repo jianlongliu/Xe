@@ -871,6 +871,24 @@ index 3c24cf44f..271312b79 100755
      "$0" "$action" --execute
  else
    echo "$usage" >&2
+diff --git a/bin/omarchy-theme-bg-generate b/bin/omarchy-theme-bg-generate
+index 552b700c7..d3b7a010a 100755
+--- a/bin/omarchy-theme-bg-generate
++++ b/bin/omarchy-theme-bg-generate
+@@ -18,6 +18,12 @@ if [[ -z $background || -z $accent ]]; then
+ fi
+ 
+ mkdir -p "$theme/backgrounds"
++
++# Use the bundled icon font by path when it exists. A scratch HOME or a fresh
++# install may not have fontconfig cache for it yet, and the mark must still draw.
++font="${OMARCHY_PATH:-}/default/fonts/omarchy/omarchy.ttf"
++[[ -f $font ]] || font=omarchy
++
+ magick -size 3840x2160 "xc:$background" \
+-  -font omarchy -pointsize 432 -fill "$accent" -gravity center -annotate +0+0 $'' \
++  -font "$font" -pointsize 432 -fill "$accent" -gravity center -annotate +0+0 $'' \
+   "$theme/backgrounds/omarchy.png"
 diff --git a/bin/omarchy-theme-set b/bin/omarchy-theme-set
 index 02c4e00c0..ec66c1e80 100755
 --- a/bin/omarchy-theme-set
@@ -965,8 +983,102 @@ index 794320429..716a8690e 100755
      --overwrite '/etc/sudoers.d/omarchy-passwd-tries' \
      --overwrite '/etc/sudoers.d/omarchy-tzupdate' \
      --overwrite '/etc/sysctl.d/90-omarchy-file-watchers.conf' \
+diff --git a/default/i18n/en/keybindings.json b/default/i18n/en/keybindings.json
+index 40ee6e365..d7da80849 100644
+--- a/default/i18n/en/keybindings.json
++++ b/default/i18n/en/keybindings.json
+@@ -2,12 +2,10 @@
+   "Activity": "Activity",
+   "Agent": "Agent",
+   "Agents": "Agents",
+-  "Amap": "Amap",
+   "Apps": "Apps",
+   "Audio": "Audio",
+   "Background switcher": "Background switcher",
+   "Bar panel %1": "Bar panel %1",
+-  "Bilibili": "Bilibili",
+   "Bluetooth": "Bluetooth",
+   "Brightness down": "Brightness down",
+   "Brightness down precise": "Brightness down precise",
+@@ -20,7 +18,6 @@
+   "Calculator": "Calculator",
+   "Calendar": "Calendar",
+   "Capture menu": "Capture menu",
+-  "ChatGPT": "ChatGPT",
+   "Clear reminders": "Clear reminders",
+   "Clipboard manager": "Clipboard manager",
+   "Close all windows": "Close all windows",
+@@ -29,7 +26,6 @@
+   "Control notifications with the keyboard": "Control notifications with the keyboard",
+   "Cycle workspace layout": "Cycle workspace layout",
+   "Cycle workspace layout back": "Cycle workspace layout back",
+-  "DeepSeek": "DeepSeek",
+   "Direct input for the terminal prefix": "Direct input for the terminal prefix",
+   "Disable touchpad": "Disable touchpad",
+   "Dismiss all notifications": "Dismiss all notifications",
+@@ -39,7 +35,6 @@
+   "Docker": "Docker",
+   "Editor": "Editor",
+   "Eject media": "Eject media",
+-  "Email": "Email",
+   "Emojis": "Emojis",
+   "Enable touchpad": "Enable touchpad",
+   "Expand window down": "Expand window down",
+@@ -62,10 +57,6 @@
+   "Former workspace": "Former workspace",
+   "Full screen": "Full screen",
+   "Full width": "Full width",
+-  "Google Maps": "Google Maps",
+-  "Google Messages": "Google Messages",
+-  "Google Photos": "Google Photos",
+-  "Grok": "Grok",
+   "Hardware menu": "Hardware menu",
+   "Herdr": "Herdr",
+   "Herdr keybindings": "Herdr keybindings",
+@@ -99,12 +90,10 @@
+   "Move workspace to left monitor": "Move workspace to left monitor",
+   "Move workspace to right monitor": "Move workspace to right monitor",
+   "Move workspace to up monitor": "Move workspace to up monitor",
+-  "Music": "Music",
+   "Music TUI": "Music TUI",
+   "Mute": "Mute",
+   "Mute microphone": "Mute microphone",
+   "Network": "Network",
+-  "New email": "New email",
+   "Next track": "Next track",
+   "Next window in group": "Next window in group",
+   "Next workspace": "Next workspace",
+@@ -122,7 +111,6 @@
+   "Previous window in group": "Previous window in group",
+   "Previous workspace": "Previous workspace",
+   "Pseudo window": "Pseudo window",
+-  "Qwen": "Qwen",
+   "Reset zoom": "Reset zoom",
+   "Resize window": "Resize window",
+   "Restore window width": "Restore window width",
+@@ -145,7 +133,6 @@
+   "Shrink window up": "Shrink window up",
+   "Shrink window up a little": "Shrink window up a little",
+   "Shrink window up a lot": "Shrink window up a lot",
+-  "Signal": "Signal",
+   "Start dictation (push-to-talk)": "Start dictation (push-to-talk)",
+   "Stop dictation (push-to-talk)": "Stop dictation (push-to-talk)",
+   "Swap window down": "Swap window down",
+@@ -190,12 +177,7 @@
+   "Volume down precise": "Volume down precise",
+   "Volume up": "Volume up",
+   "Volume up precise": "Volume up precise",
+-  "Weibo": "Weibo",
+-  "WhatsApp": "WhatsApp",
+   "World clock": "World clock",
+-  "X": "X",
+-  "X Post": "X Post",
+-  "YouTube": "YouTube",
+   "Zoom in": "Zoom in",
+   "Zoom in (JIS + key)": "Zoom in (JIS + key)"
+ }
 diff --git a/default/i18n/en/menu.json b/default/i18n/en/menu.json
-index c0b62b700..9ba4e6390 100644
+index c0b62b700..e645c4204 100644
 --- a/default/i18n/en/menu.json
 +++ b/default/i18n/en/menu.json
 @@ -469,6 +469,9 @@
@@ -979,6 +1091,24 @@ index c0b62b700..9ba4e6390 100644
    "setup.keyboard.input-methods": {
      "label": "Input Methods"
    },
+@@ -649,7 +652,7 @@
+     "label": "Git"
+   },
+   "setup.config.hyprland": {
+-    "label": "Hyprland"
++    "label": "Niri"
+   },
+   "setup.config.hyprsunset": {
+     "label": "Hyprsunset"
+@@ -1426,7 +1429,7 @@
+     "label": "Shell"
+   },
+   "update.config.hyprland": {
+-    "label": "Hyprland"
++    "label": "Niri Theme"
+   },
+   "update.config.hyprsunset": {
+     "label": "Hyprsunset"
 diff --git a/default/i18n/en/shell.json b/default/i18n/en/shell.json
 index 944df0a4e..72809017e 100644
 --- a/default/i18n/en/shell.json
@@ -1008,6 +1138,74 @@ index 944df0a4e..72809017e 100644
 +  "wifiqr.showPassword": "Show password",
 +  "agents.defaultAgent": "Default agent"
  }
+diff --git a/default/i18n/zh-CN/menu.json b/default/i18n/zh-CN/menu.json
+index 360b5136d..ac67d585a 100644
+--- a/default/i18n/zh-CN/menu.json
++++ b/default/i18n/zh-CN/menu.json
+@@ -512,7 +512,7 @@
+     "label": "免密 sudo"
+   },
+   "setup.config.hyprland": {
+-    "label": "Hyprland"
++    "label": "Niri"
+   },
+   "setup.config.hyprsunset": {
+     "label": "Hyprsunset"
+@@ -1001,7 +1001,7 @@
+     "label": "Shell"
+   },
+   "update.config.hyprland": {
+-    "label": "Hyprland"
++    "label": "Niri 主题"
+   },
+   "update.config.hyprsunset": {
+     "label": "Hyprsunset"
+diff --git a/default/omarchy/launcher.hides b/default/omarchy/launcher.hides
+index 680da7213..f762b2093 100644
+--- a/default/omarchy/launcher.hides
++++ b/default/omarchy/launcher.hides
+@@ -1,7 +1,7 @@
+-avahi-discover
+-bssh
++NoMachine-base-unity
++NoMachine-base-xfce
++activate-linux
+ btop
+-bvnc
+ cmake-gui
+ cups
+ dropbox
+@@ -13,6 +13,9 @@ fcitx5-wayland-launcher
+ foot-server
+ footclient
+ hermes
++htop
++io.github.LeonardNJU.VoCoType.Settings
++io.github.nozwock.Packet
+ java-java-openjdk
+ jconsole-java-openjdk
+ jshell-java-openjdk
+@@ -26,15 +29,20 @@ libreoffice-math
+ libreoffice-startcenter
+ libreoffice-xsltfilter
+ limine-snapper-restore
++lsp-plugins
+ lstopo
+ mpv
++nwg-look
+ org.fcitx.Fcitx5
+ org.fcitx.fcitx5-config-qt
+ org.fcitx.fcitx5-migrator
+ org.fcitx.fcitx5-qt5-gui-wrapper
+ org.fcitx.fcitx5-qt6-gui-wrapper
++org.gnome.Evince
++qt6ct
+ qv4l2
+ qvidcap
++system-config-printer
+ uuctl
+ xgps
+ xgpsspeed
 diff --git a/default/omarchy/omarchy-menu.jsonc b/default/omarchy/omarchy-menu.jsonc
 index a214c6bf9..c6aafc98d 100644
 --- a/default/omarchy/omarchy-menu.jsonc
@@ -1863,6 +2061,20 @@ index 000000000..ff2c0429f
 +++ b/shell/plugins/agents/assets/commandcode.svg
 @@ -0,0 +1 @@
 +<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#fff"><title>Command Code</title><path d="M3.6 7.1 8.1 3.6l3.1 3.9a1.1 1.1 0 0 1-.3 1.6l-2 1.2a1.1 1.1 0 0 0-.4 1.5l1.1 1.8a1.1 1.1 0 0 0 1.5.4l2-1.2a1.1 1.1 0 0 1 1.6.4l2.6 4.1-4.5 3.5-1.5-2.4a3 3 0 0 0-4.1-1l-2 1.2-2.5-4.1a3 3 0 0 1 .9-4.1l.1-.1z"/><circle cx="18.1" cy="5.4" r="2.1"/></svg>
+diff --git a/shell/plugins/agents/manifest.json b/shell/plugins/agents/manifest.json
+index 25b11cf54..d1b700538 100644
+--- a/shell/plugins/agents/manifest.json
++++ b/shell/plugins/agents/manifest.json
+@@ -41,7 +41,8 @@
+         "deepseek": { "enabled": true },
+         "fireworks": { "enabled": true },
+         "synthetic": { "enabled": true },
+-        "local": { "enabled": true }
++        "local": { "enabled": true },
++        "commandcode": { "enabled": false }
+       },
+       "refreshIntervalSec": 900,
+       "syncMode": "Off",
 diff --git a/shell/plugins/background/Background.qml b/shell/plugins/background/Background.qml
 index f1d243d23..32d7516a1 100644
 --- a/shell/plugins/background/Background.qml
@@ -2286,6 +2498,33 @@ index 91f713bfe..95512e236 100644
        }
  
        Loader {
+diff --git a/shell/plugins/bar/LICENSE b/shell/plugins/bar/LICENSE
+new file mode 100644
+index 000000000..e4cb7017d
+--- /dev/null
++++ b/shell/plugins/bar/LICENSE
+@@ -0,0 +1,21 @@
++MIT License
++
++Copyright (c) 2026 Charlieras262
++
++Permission is hereby granted, free of charge, to any person obtaining a copy
++of this software and associated documentation files (the "Software"), to deal
++in the Software without restriction, including without limitation the rights
++to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
++copies of the Software, and to permit persons to whom the Software is
++furnished to do so, subject to the following conditions:
++
++The above copyright notice and this permission notice shall be included in all
++copies or substantial portions of the Software.
++
++THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
++IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
++FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
++AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
++LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
++OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
++SOFTWARE.
 diff --git a/shell/plugins/bar/README.md b/shell/plugins/bar/README.md
 index 41eb5f7a3..be23f7882 100644
 --- a/shell/plugins/bar/README.md
@@ -2307,6 +2546,31 @@ index 41eb5f7a3..be23f7882 100644
  ## Customizing
  
  The bar config lives under the `bar:` key of [`~/.config/omarchy/shell.json`](../../../docs/omarchy-shell.md#shelljson). Out of the box the shell uses [`config/omarchy/shell.json`](../../../config/omarchy/shell.json). Once you customize anything via the bar gestures, `omarchy bar ...`, or by editing shell.json directly, your file is canonical — there is no deep-merge.
+diff --git a/shell/plugins/bar/UPSTREAM.md b/shell/plugins/bar/UPSTREAM.md
+new file mode 100644
+index 000000000..edf5a4460
+--- /dev/null
++++ b/shell/plugins/bar/UPSTREAM.md
+@@ -0,0 +1,19 @@
++# 这个 bar 是什么
++
++`omarchy.bar`（本目录）现在是**浮空圆角 bar**：上游 omarchy 官方 bar 的骨架 +
++`Charlieras262/omarchy-floating-bar` 的浮空实现 + 本机改动，全部并成一份、放在
++shell 树里，由 `niri-port/niri.patch` 在每次 `omarchy update` 后重放。
++
++- 浮空实现来源：`https://github.com/Charlieras262/omarchy-floating-bar`
++  本地克隆 commit `5e7dc23`（2026-08-28），版本 1.6.0，MIT（见同目录 `LICENSE`，
++  版权 Charlieras262）。
++- 合并基线：本机 shell 树 checkout `basecamp/omarchy` 的 `60663faf`
++  （2026-09-19）。原版这个目录的内容可用
++  `git -C ~/.local/share/omarchy show 60663faf:shell/plugins/bar/Bar.qml` 取回。
++- 合并后 `manifest.json` 用官方的（`id: omarchy.bar`），`shell.json` 的
++  `bar.id` 因此是 `omarchy.bar`——宿主按“内置 bar”路径加载它（会直接注入
++  `omarchyPath` / `barWidgetRegistry`，见 `shell.qml` 的 `configureBar()`）。
++- 上游 omarchy 对 `shell/plugins/bar/` 改动很频繁（100 提交窗口内 86 次），
++  所以**不再自动跟上游**：需要时手工把这些改动并进来（按需人工合并）。
++- 浮空会外溢到邻层：`shell/plugins/notifications/Service.qml`、
++  `shell/Ui/KeyboardPanel.qml` 里的 gap 让步也是这套的一部分，同在本补丁里。
 diff --git a/shell/plugins/bar/widgets/ActiveWindow.qml b/shell/plugins/bar/widgets/ActiveWindow.qml
 index b803e7f4b..02fc7a4f5 100644
 --- a/shell/plugins/bar/widgets/ActiveWindow.qml
@@ -2367,20 +2631,22 @@ index 48f3c6511..1820d6515 100644
      onPressed: function(button) {
        if (root.multipleInputs && button === Qt.LeftButton) {
 diff --git a/shell/plugins/bar/widgets/KeyboardLayoutModel.js b/shell/plugins/bar/widgets/KeyboardLayoutModel.js
-index f35da4e39..f71702485 100644
+index f35da4e39..1a6c1f751 100644
 --- a/shell/plugins/bar/widgets/KeyboardLayoutModel.js
 +++ b/shell/plugins/bar/widgets/KeyboardLayoutModel.js
-@@ -112,9 +112,12 @@ function selectKeyboard(typed, namedByEvent) {
+@@ -112,9 +112,15 @@ function selectKeyboard(typed, namedByEvent) {
  
  function inputLabel(state, fallback) {
    if (!state || !state.current || state.current.indexOf("keyboard-") === 0) return fallback
 +  // Rime's engine label is the generic "Rime"; a three-letter prefix is ugly.
 +  // The port's Rime setup types Chinese, so use the pinyin badge.
-+  var labels = { rime: "拼", mozc: "あ", hangul: "한", pinyin: "拼", chewing: "注", cangjie5: "倉" }
-+  if (labels[state.current]) return labels[state.current]
++  if (state.current === "rime") return "拼"
++  // A live engine mode (Mozc's katakana, for example) outranks the
++  // language's default glyph.
    if (state.label) return String(state.label).substring(0, 3)
--  var labels = { mozc: "あ", hangul: "한", pinyin: "拼", chewing: "注", cangjie5: "倉" }
+   var labels = { mozc: "あ", hangul: "한", pinyin: "拼", chewing: "注", cangjie5: "倉" }
 -  return labels[state.current] || shortLabel(state.language || state.name, {})
++  if (labels[state.current]) return labels[state.current]
 +  return shortLabel(state.language || state.name, {})
  }
  

@@ -68,6 +68,10 @@
 ### 已映射的 dispatch/eval
 - `exec` → niri 启动窗口；`hl.dsp.focus workspace/window` → 切换 workspace/窗口；
   `hl.dsp.dpms` → 关/开屏；`hl.dsp.window.close` → 关闭窗口；`fullscreen`。
+- **`exec` 的环境（2026-11-29）**：spawn 时把调用者的 `PATH` 和垫片发现到的 live
+  `NIRI_SOCKET` 带进 niri，否则 `omarchy-restart-shell` 的
+  `hyprctl dispatch 'hl.dsp.exec_cmd("omarchy-launch-shell")'` 会静默失败——niri 的
+  PATH 没有 `~/bin` / `$OMARCHY_PATH/bin`，且长驻终端的旧 socket 会让 `niri msg` 连不上。
 - 其余 Hyprland-only dispatch 一律 no-op。
 
 ### `hl.device` —— 触控板 / 触摸屏开关（曾"假成功"，2026-09-23 已补）

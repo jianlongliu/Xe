@@ -199,8 +199,11 @@ hyprctl dispatch 'no-such-dispatcher-at-all' >/dev/null 2>&1
 check "unknown dispatcher is still a safe no-op" "$?" 0
 : >"$NIRI_ACTIONS"
 hyprctl dispatch 'o.universal_paste' >/dev/null 2>&1
+# exec carries the caller's PATH into niri's spawn (the compositor's own PATH
+# does not include ~/bin), so strip that prefix before comparing the action.
 check "o.universal_paste -> universal-clipboard shim" \
-  "$(cat "$NIRI_ACTIONS")" "action spawn -- sh -c omarchy-universal-clipboard paste"
+  "$(sed -E 's/^(action spawn --) env PATH=[^ ]+ /\1 /' "$NIRI_ACTIONS")" \
+  "action spawn -- sh -c omarchy-universal-clipboard paste"
 export FAKE_NIRI_RC=0
 
 echo "== hl.monitor({disabled}) -> the output-toggle overlay (the clamshell verb)"

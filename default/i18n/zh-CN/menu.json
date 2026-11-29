@@ -512,7 +512,7 @@
     "label": "免密 sudo"
   },
   "setup.config.hyprland": {
-    "label": "Hyprland"
+    "label": "Niri"
   },
   "setup.config.hyprsunset": {
     "label": "Hyprsunset"
@@ -1001,7 +1001,7 @@
     "label": "Shell"
   },
   "update.config.hyprland": {
-    "label": "Hyprland"
+    "label": "Niri 主题"
   },
   "update.config.hyprsunset": {
     "label": "Hyprsunset"

@@ -25,10 +25,41 @@ import sys
 import time
 
 
+def _niri_socket():
+    """The socket niri is actually listening on.
+
+    A shell that logged in before the compositor restarted carries a dead
+    NIRI_SOCKET, and `niri msg` then fails against it. The live socket is the
+    one with the highest pid in the runtime dir, which is how Niri.qml and
+    hyprpicker pick it too.
+    """
+    runtime = os.environ.get("XDG_RUNTIME_DIR") or "/run/user/%d" % os.getuid()
+    try:
+        socks = [f for f in os.listdir(runtime)
+                 if f.startswith("niri.") and f.endswith(".sock")]
+    except OSError:
+        return None
+
+    def pid(name):
+        # niri.<wayland-display>.<pid>.sock
+        try:
+            return int(name.split(".")[-2])
+        except (IndexError, ValueError):
+            return -1
+
+    if not socks:
+        return None
+    return os.path.join(runtime, max(socks, key=pid))
+
+
 def niri(args):
+    env = os.environ.copy()
+    socket = _niri_socket()
+    if socket:
+        env["NIRI_SOCKET"] = socket
     try:
         out = subprocess.run(["niri", "msg"] + args,
-                             capture_output=True, text=True, timeout=10)
+                             capture_output=True, text=True, timeout=10, env=env)
         return out.stdout, out.returncode
     except Exception:
         return "", 1
@@ -634,8 +665,18 @@ def do_exec(cmd):
     cmd = _unquote(cmd)
     if not cmd:
         return 0
-    # spawn via shell so pipes/redirects work; niri spawn runs through sh -c
-    subprocess.run(["sh", "-c", f'niri msg action spawn -- sh -c {_shq(cmd)}'], capture_output=True, text=True)
+    # niri spawn runs with the compositor's environment, whose PATH usually
+    # lacks the user's ~/bin and the Omarchy bin directory. Carry the caller's
+    # PATH so `hyprctl dispatch exec omarchy-launch-shell` resolves the same
+    # command a terminal would.
+    path = os.environ.get("PATH", "")
+    prefix = ("env PATH=%s " % _shq(path)) if path else ""
+    env = os.environ.copy()
+    socket = _niri_socket()
+    if socket:
+        env["NIRI_SOCKET"] = socket
+    subprocess.run(["sh", "-c", f'niri msg action spawn -- {prefix}sh -c {_shq(cmd)}'],
+                   capture_output=True, text=True, env=env)
     return 0
 
 

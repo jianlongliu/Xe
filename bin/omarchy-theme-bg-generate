@@ -18,6 +18,12 @@ if [[ -z $background || -z $accent ]]; then
 fi
 
 mkdir -p "$theme/backgrounds"
+
+# Use the bundled icon font by path when it exists. A scratch HOME or a fresh
+# install may not have fontconfig cache for it yet, and the mark must still draw.
+font="${OMARCHY_PATH:-}/default/fonts/omarchy/omarchy.ttf"
+[[ -f $font ]] || font=omarchy
+
 magick -size 3840x2160 "xc:$background" \
-  -font omarchy -pointsize 432 -fill "$accent" -gravity center -annotate +0+0 $'' \
+  -font "$font" -pointsize 432 -fill "$accent" -gravity center -annotate +0+0 $'' \
   "$theme/backgrounds/omarchy.png"

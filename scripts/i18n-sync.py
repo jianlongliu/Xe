@@ -817,6 +817,14 @@ def cmd_collect(args):
             done.update(recorded)
         if not patch.stat().st_size:
             continue
+        # Artifacts are translation data. A symlink, an executable mode, or a
+        # rename could move or execute something outside the locale's paths,
+        # even when the destination path itself looks allowed.
+        patch_text = patch.read_bytes().decode("utf-8", "surrogateescape")
+        if re.search(r"^(?:new file mode|new mode) (?:120000|100755)$", patch_text, re.M):
+            raise SyncError("artifact contains a symlink or executable file")
+        if re.search(r"^(?:rename from|rename to) ", patch_text, re.M):
+            raise SyncError("artifact contains a rename")
         result = git(root, "apply", "--numstat", "-z", str(patch), capture_output=True)
         for record in result.stdout.split(b"\0"):
             if not record:

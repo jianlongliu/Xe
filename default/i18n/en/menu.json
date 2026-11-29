@@ -652,7 +652,7 @@
     "label": "Git"
   },
   "setup.config.hyprland": {
-    "label": "Hyprland"
+    "label": "Niri"
   },
   "setup.config.hyprsunset": {
     "label": "Hyprsunset"
@@ -1429,7 +1429,7 @@
     "label": "Shell"
   },
   "update.config.hyprland": {
-    "label": "Hyprland"
+    "label": "Niri Theme"
   },
   "update.config.hyprsunset": {
     "label": "Hyprsunset"

@@ -50,7 +50,10 @@
           "showSourceName": false
         },
         {
-          "id": "omarchy.agents"
+          "id": "omarchy.agents",
+          "providers": {
+            "commandcode": { "enabled": false }
+          }
         },
         {
           "id": "omarchy.bluetooth"
