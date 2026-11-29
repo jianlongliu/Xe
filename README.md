@@ -160,7 +160,7 @@ widgets under `~/.config/omarchy/plugins/`, writes the port's shell.json templat
 warns when the overlay or a root helper needs a hand. It does not rewrite an existing `config.kdl`, install
 packages or fix backlight permissions, and it can overwrite files; consult `docs/INSTALL.md` before running it.
 Pass `--hyprctl=rust` (alias `--rust-shims`) to build and install the experimental safe-Rust shims
-(`hyprctl`, `hyprpicker`, `omarchy-sendkeys`, `omarchy-universal-clipboard`) instead of the default Python
+(`hyprctl`, `hyprpicker`, `omarchy-sendkeys`, `omarchy-universal-clipboard`, `omarchy-niri-apply-theme`) instead of the default Python
 ones (needs cargo; re-run without the flag to switch back). Each Rust path keeps the Python shim installed
 as a fallback: the installed command is a small dispatcher that falls back automatically if the Rust binary
 cannot exec or crashes (actions are never retried).

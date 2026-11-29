@@ -1,0 +1,14 @@
+[package]
+name = "apply-theme-rs"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+description = "Re-apply Omarchy theme border colours into niri config, safe Rust"
+
+[dependencies]
+regex = "1"
+
+[profile.release]
+strip = true
+lto = true
+codegen-units = 1
