@@ -26,7 +26,10 @@
 # checks=N failures=M, exit 1 on any failure.
 
 HERE=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
-SHIM=$(dirname "$HERE")/hyprctl
+# Default: the Python shim next to this test. Point SHIM at another binary
+# (e.g. port-bin/hyprctl-rs/target/release/hyprctl-rs) to run the same contract
+# against an experimental implementation.
+SHIM=${SHIM:-$(dirname "$HERE")/hyprctl}
 [[ -f $SHIM ]] || { echo "no shim at $SHIM"; exit 1; }
 
 checks=0

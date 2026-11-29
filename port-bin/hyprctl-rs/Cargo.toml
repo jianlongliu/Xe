@@ -1,0 +1,15 @@
+[package]
+name = "hyprctl-rs"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+description = "Experimental safe-Rust rewrite of the hyprctl -> niri shim"
+
+[dependencies]
+regex = "1"
+serde_json = { version = "1", features = ["preserve_order"] }
+
+[profile.release]
+strip = true
+lto = true
+codegen-units = 1

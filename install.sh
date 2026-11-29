@@ -7,8 +7,11 @@
 # existing niri config.kdl blindly — the compositor wiring is printed as a
 # manual merge step (see niri-config/omarchy.kdl.template).
 #
-# Usage: ./install.sh
+# Usage: ./install.sh [--hyprctl=python|rust]
 #   Omarchy must already be installed (its installer places it at ~/.local/share/omarchy).
+#   --hyprctl=rust builds the experimental safe-Rust shim and installs it as
+#   ~/bin/hyprctl (needs cargo). Re-run without the flag to restore the Python
+#   shim. Default: python.
 
 set -euo pipefail
 
@@ -21,10 +24,45 @@ NIRI_CONF="$HOME_DIR/.config/niri/config.kdl"
 log()  { printf '==> %s\n' "$*"; }
 warn() { printf '!!  %s\n' "$*" >&2; }
 
+HYPRCTL_IMPL=python
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --hyprctl=python) HYPRCTL_IMPL=python ;;
+    --hyprctl=rust)   HYPRCTL_IMPL=rust ;;
+    -h|--help)        sed -n '1,17p' "$0"; exit 0 ;;
+    *) warn "unknown argument: $1"; warn "usage: $0 [--hyprctl=python|rust]"; exit 2 ;;
+  esac
+  shift
+done
+
 if [[ ! -d "$OMARCHY_PATH/shell" ]]; then
   warn "Omarchy install not found at $OMARCHY_PATH/shell."
   warn "Install Omarchy first (its installer creates ~/.local/share/omarchy), then re-run."
   exit 1
+fi
+
+if [[ $HYPRCTL_IMPL == rust ]]; then
+  if ! command -v cargo >/dev/null 2>&1; then
+    warn "--hyprctl=rust needs cargo. Install rust, or omit the flag to keep the Python shim."
+    exit 1
+  fi
+  log "Building the experimental Rust hyprctl (cargo build --release --locked)"
+  cargo build --release --locked \
+    --manifest-path "$REPO_DIR/port-bin/hyprctl-rs/Cargo.toml"
+
+  # Gate the switch on the contract suite: a broken build must never replace a
+  # working hyprctl. The suite fakes niri/loginctl and touches no real session.
+  log "Verifying the Rust shim against the hyprctl contract suite"
+  if ! PATH="$OMARCHY_PATH/bin:$PATH" \
+       SHIM="$REPO_DIR/port-bin/hyprctl-rs/target/release/hyprctl-rs" \
+       bash "$REPO_DIR/port-bin/tests/test-hyprctl-shim.sh"; then
+    warn "Contract suite failed; keeping the existing hyprctl and aborting."
+    exit 1
+  fi
+  if ! bash "$REPO_DIR/port-bin/tests/test-hyprctl-wrapper.sh"; then
+    warn "Dispatcher fallback test failed; keeping the existing hyprctl and aborting."
+    exit 1
+  fi
 fi
 
 # ---- 1. port-bin overrides -> ~/bin (PATH-first, survives `omarchy update`) ----
@@ -34,6 +72,19 @@ for f in "$REPO_DIR"/port-bin/*; do
   [[ -f "$f" ]] || continue
   install -m 0755 "$f" "$BIN_DIR/$(basename "$f")"
 done
+
+if [[ $HYPRCTL_IMPL == rust ]]; then
+  # Keep both implementations and put a dispatcher at `hyprctl`: if the Rust
+  # binary cannot exec or crashes, the wrapper falls back to Python instead of
+  # leaving the shell with a dead command.
+  install -m 0755 "$BIN_DIR/hyprctl" "$BIN_DIR/hyprctl.py"
+  install -m 0755 "$REPO_DIR/port-bin/hyprctl-rs/target/release/hyprctl-rs" \
+    "$BIN_DIR/hyprctl-rs"
+  install -m 0755 "$REPO_DIR/port-bin/hyprctl-rs/wrapper.sh" "$BIN_DIR/hyprctl"
+  log "hyprctl: Rust shim with Python fallback (restore Python: re-run without --hyprctl=rust)"
+else
+  log "hyprctl: Python shim (default)"
+fi
 
 # ---- 2. Omarchy config layer 1 (only if absent) ----
 # niri-config/shell.json is this port's template: the floating, frosted bar with
