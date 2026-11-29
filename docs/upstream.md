@@ -50,7 +50,7 @@
   与两个新文件 `LICENSE`、`UPSTREAM.md`，共 +6 文件；`shell/plugins/bar/widgets/Workspaces.qml` 的 niri 适配（`Hyprland.*`→`Niri.*`）
   仍在这份补丁里（合并时该文件一度被插件那份覆盖回上游写法、与基线逐字节相同，2026-10-04 当天恢复，见 `docs/omarchy-on-niri-port.md` §3.2）
   —— 上面起步名单里那两个 bar 文件同属 `shell/plugins/bar/`。
-  ——这 40 个文件正是 `niri.patch` 的起点；**当前（2026-11-29）为 59 文件 / 175 hunk / 3888 行、md5 `93232888ddab62bef847fd27a964193e`**，见 §8.31。2026-11-27 bar README 之前为 51 文件 / 149 hunk / 3456 行、md5 `b78df1453b2811ad4af196cc957a7867`；Default agent 选择器初版为 51 文件 / 149 hunk / 3456 行、md5 `0098080224830c0b7061e092a61f64a6`；此前为 51 文件 / 139 hunk / 3189 行、md5 `e2e6ad8ae06e1ad37b3198e27256b1f6`；同日菜单去方角版为 51 文件 / 139 hunk / 3186 行、md5 `0c90cb43eba9791ded1af818ca8e25f6`；同日浮栏 surface/投影修复版为 51 文件 / 138 hunk / 3164 行、md5 `13351e044870155bcd1bd54abb0a2d1e`；同日浮栏面板修复版为 51 文件 / 135 hunk / 3124 行、md5 `60392071b6f7c90b4f516fcc1bdee9fb`；同日 4.6 合并版为 50 文件 / 128 hunk / 3013 行、md5 `1c55f97bec93081f1d4633b717ba6e1c`；2026-11-25 那版为 51 文件 / 138 hunk / 3385 行、md5 `adce67e86e8ccc33676805be0a338113`；2026-11-19 那版为 49 文件 / 135 hunk / 3340 行、md5 `79060b759dd8846baa17e7ec7515618d`；2026-11-15 那版为 48 文件 / 133 hunk / 3276 行、md5 `15f3e9533b92eb5be00c133af9d1e40f`；2026-11-04 那版为 40 文件 / 131 hunk / 3412 行、md5 `b7d3f453e99631823bd76b0d2f477f25`（同日重导出：通知霜化那行在补丁里写成 `service.cornerRadius`，而该文件没有这个属性、根对象是裸 `Item`，重放会把圆角变成 0；工作树本来是对的 `Style.cornerRadius`，只补丁陈旧 ⇒ 行数/hunk 不变、md5 由 `a9f9e107…` 变为此值）；2026-10-05 那版为 33 文件 / 106 hunk / 3098 行、md5 `f6ef5a467795e2bd6f1ccf14161b185e`；同日前一版 3088 行 / md5 `423813f5…` = 弹层投影；3022 行 / md5 `bcb5aca36ace33d829c6773da7026801` 为当天早些的 menu 投影版；105 hunk / 2956 行那版为 md5 `2cea1e9517bd498df185e02414595bc8`（2026-10-04 合并浮空 bar）；
+  ——这 40 个文件正是 `niri.patch` 的起点；**当前（2026-11-29）为 59 文件 / 176 hunk / 3909 行、md5 `c1ac5eeb4653d1f5b8614962fda73fcd`**，见 §8.33（此前为 §8.31 的 59/175/3888、md5 `93232888ddab62bef847fd27a964193e`）。2026-11-27 bar README 之前为 51 文件 / 149 hunk / 3456 行、md5 `b78df1453b2811ad4af196cc957a7867`；Default agent 选择器初版为 51 文件 / 149 hunk / 3456 行、md5 `0098080224830c0b7061e092a61f64a6`；此前为 51 文件 / 139 hunk / 3189 行、md5 `e2e6ad8ae06e1ad37b3198e27256b1f6`；同日菜单去方角版为 51 文件 / 139 hunk / 3186 行、md5 `0c90cb43eba9791ded1af818ca8e25f6`；同日浮栏 surface/投影修复版为 51 文件 / 138 hunk / 3164 行、md5 `13351e044870155bcd1bd54abb0a2d1e`；同日浮栏面板修复版为 51 文件 / 135 hunk / 3124 行、md5 `60392071b6f7c90b4f516fcc1bdee9fb`；同日 4.6 合并版为 50 文件 / 128 hunk / 3013 行、md5 `1c55f97bec93081f1d4633b717ba6e1c`；2026-11-25 那版为 51 文件 / 138 hunk / 3385 行、md5 `adce67e86e8ccc33676805be0a338113`；2026-11-19 那版为 49 文件 / 135 hunk / 3340 行、md5 `79060b759dd8846baa17e7ec7515618d`；2026-11-15 那版为 48 文件 / 133 hunk / 3276 行、md5 `15f3e9533b92eb5be00c133af9d1e40f`；2026-11-04 那版为 40 文件 / 131 hunk / 3412 行、md5 `b7d3f453e99631823bd76b0d2f477f25`（同日重导出：通知霜化那行在补丁里写成 `service.cornerRadius`，而该文件没有这个属性、根对象是裸 `Item`，重放会把圆角变成 0；工作树本来是对的 `Style.cornerRadius`，只补丁陈旧 ⇒ 行数/hunk 不变、md5 由 `a9f9e107…` 变为此值）；2026-10-05 那版为 33 文件 / 106 hunk / 3098 行、md5 `f6ef5a467795e2bd6f1ccf14161b185e`；同日前一版 3088 行 / md5 `423813f5…` = 弹层投影；3022 行 / md5 `bcb5aca36ace33d829c6773da7026801` 为当天早些的 menu 投影版；105 hunk / 2956 行那版为 md5 `2cea1e9517bd498df185e02414595bc8`（2026-10-04 合并浮空 bar）；
   合并前为 27 个文件 / 82 hunk、md5 `cdc361f9f534e16dd9043ac21c3ce352`；
   2026-09-30 为 27 文件 / 81 hunk、md5 `3c672ab5…`；2026-09-27 为 26 文件 / 77 hunk；
   2026-09-26 为 24 文件 / 72 hunk；
@@ -912,3 +912,15 @@ bar 仍无法用 region 抗锯齿：niri 的 `ext_background_effect` 遮罩在�
 - `notifications/Service.qml` 的 `layout`/`placements` binding loop（4.6 上游代码）。
 **第三方**：`ronald.input-sources` 以 2Hz 轮询 `fcitx5-remote`，约 1.25% 单核。
 **临时补丁条件**：上游下一次同步仍未修时，再考虑在 `niri.patch` 里打最小补丁；现在不动。
+
+---
+
+### 8.33 KeyboardPanel：niri 下保持 Exclusive（2026-11-29）
+
+**问题**：`shell/Ui/KeyboardPanel.qml` 的键盘焦点先在 `Exclusive` 上 prime，再降到 `OnDemand`。niri 只在 `was_unmapped && on_demand` 时设置 `layer_shell_on_demand_focus`；已经映射的 surface 从 Exclusive 降到 OnDemand 时不会走这条路径，焦点立即回到 toplevel。表现为打开时钟/日历等面板时彩色 focus-ring 消失约 40ms 再出现，之后面板也收不到方向键/Esc。
+
+**做法**：niri 下保持 `Exclusive`：`WlrLayershell.keyboardFocus: open && !yielding ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None`。`yielding` 时仍降为 `None`，子输入/子弹窗路径不变。
+
+**验证**（2026-11-29 本机）：打开时钟面板只出现 `WindowFocusChanged(null)`，关闭时才出现 `WindowFocusChanged(84)`；50 帧边框像素在打开期间稳定在失焦色；`wtype -k Escape` 能关闭面板；`omarchy-niri-repatch` 报 `overlay already applied`。niri 源码 `src/handlers/layer_shell.rs` 只在 `was_unmapped && on_demand` 时设置 `layer_shell_on_demand_focus`；`src/input/mod.rs` 在转发前匹配 compositor bind，因此 `Exclusive` 不改变全局键位处理；指针路由由 surface/mask 决定，与 keyboard_interactivity 正交（多屏指针仍需真鼠标验收）。
+
+**补丁**：59 文件 / 176 hunk / 3909 行、md5 `c1ac5eeb4653d1f5b8614962fda73fcd`；`git apply --reverse --check` 通过。
