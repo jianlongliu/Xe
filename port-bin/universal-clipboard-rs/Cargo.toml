@@ -1,0 +1,14 @@
+[package]
+name = "universal-clipboard-rs"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+description = "Omarchy universal clipboard shim for niri, safe Rust"
+
+[dependencies]
+serde_json = "1"
+
+[profile.release]
+strip = true
+lto = true
+codegen-units = 1

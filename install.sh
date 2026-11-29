@@ -7,11 +7,12 @@
 # existing niri config.kdl blindly — the compositor wiring is printed as a
 # manual merge step (see niri-config/omarchy.kdl.template).
 #
-# Usage: ./install.sh [--hyprctl=python|rust]
+# Usage: ./install.sh [--hyprctl=python|rust] [--rust-shims]
 #   Omarchy must already be installed (its installer places it at ~/.local/share/omarchy).
-#   --hyprctl=rust builds the experimental safe-Rust shim and installs it as
-#   ~/bin/hyprctl (needs cargo). Re-run without the flag to restore the Python
-#   shim. Default: python.
+#   --hyprctl=rust (alias: --rust-shims) builds the experimental safe-Rust shims
+#   (hyprctl, hyprpicker, sendkeys, universal-clipboard) and installs them with
+#   Python fallbacks (needs cargo). Re-run without the flag to restore Python.
+#   Default: python.
 
 set -euo pipefail
 
@@ -28,9 +29,9 @@ HYPRCTL_IMPL=python
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --hyprctl=python) HYPRCTL_IMPL=python ;;
-    --hyprctl=rust)   HYPRCTL_IMPL=rust ;;
+    --hyprctl=rust|--rust-shims) HYPRCTL_IMPL=rust ;;
     -h|--help)        sed -n '1,17p' "$0"; exit 0 ;;
-    *) warn "unknown argument: $1"; warn "usage: $0 [--hyprctl=python|rust]"; exit 2 ;;
+    *) warn "unknown argument: $1"; warn "usage: $0 [--hyprctl=python|rust] [--rust-shims]"; exit 2 ;;
   esac
   shift
 done
@@ -46,13 +47,19 @@ if [[ $HYPRCTL_IMPL == rust ]]; then
     warn "--hyprctl=rust needs cargo. Install rust, or omit the flag to keep the Python shim."
     exit 1
   fi
-  log "Building the experimental Rust hyprctl (cargo build --release --locked)"
+  log "Building the experimental Rust shims (cargo build --release --locked)"
   cargo build --release --locked \
     --manifest-path "$REPO_DIR/port-bin/hyprctl-rs/Cargo.toml"
+  cargo build --release --locked \
+    --manifest-path "$REPO_DIR/port-bin/hyprpicker-rs/Cargo.toml"
+  cargo build --release --locked \
+    --manifest-path "$REPO_DIR/port-bin/sendkeys-rs/Cargo.toml"
+  cargo build --release --locked \
+    --manifest-path "$REPO_DIR/port-bin/universal-clipboard-rs/Cargo.toml"
 
-  # Gate the switch on the contract suite: a broken build must never replace a
-  # working hyprctl. The suite fakes niri/loginctl and touches no real session.
-  log "Verifying the Rust shim against the hyprctl contract suite"
+  # Gate the switch on the contract suites: a broken build must never replace a
+  # working shim. The suites fake niri/loginctl and touch no real session.
+  log "Verifying the Rust shims against their contract suites"
   if ! PATH="$OMARCHY_PATH/bin:$PATH" \
        SHIM="$REPO_DIR/port-bin/hyprctl-rs/target/release/hyprctl-rs" \
        bash "$REPO_DIR/port-bin/tests/test-hyprctl-shim.sh"; then
@@ -61,6 +68,21 @@ if [[ $HYPRCTL_IMPL == rust ]]; then
   fi
   if ! bash "$REPO_DIR/port-bin/tests/test-hyprctl-wrapper.sh"; then
     warn "Dispatcher fallback test failed; keeping the existing hyprctl and aborting."
+    exit 1
+  fi
+  if ! SHIM="$REPO_DIR/port-bin/hyprpicker-rs/target/release/hyprpicker-rs" \
+       bash "$REPO_DIR/port-bin/tests/test-hyprpicker-shim.sh"; then
+    warn "hyprpicker contract suite failed; keeping the existing picker and aborting."
+    exit 1
+  fi
+  if ! SHIM="$REPO_DIR/port-bin/sendkeys-rs/target/release/sendkeys-rs" \
+       bash "$REPO_DIR/port-bin/tests/test-sendkeys-shim.sh"; then
+    warn "sendkeys contract suite failed; keeping the existing injector and aborting."
+    exit 1
+  fi
+  if ! SHIM="$REPO_DIR/port-bin/universal-clipboard-rs/target/release/universal-clipboard-rs" \
+       bash "$REPO_DIR/port-bin/tests/test-universal-clipboard-shim.sh"; then
+    warn "universal-clipboard contract suite failed; keeping the existing shim and aborting."
     exit 1
   fi
 fi
@@ -81,9 +103,30 @@ if [[ $HYPRCTL_IMPL == rust ]]; then
   install -m 0755 "$REPO_DIR/port-bin/hyprctl-rs/target/release/hyprctl-rs" \
     "$BIN_DIR/hyprctl-rs"
   install -m 0755 "$REPO_DIR/port-bin/hyprctl-rs/wrapper.sh" "$BIN_DIR/hyprctl"
+  install -m 0755 "$BIN_DIR/hyprpicker" "$BIN_DIR/hyprpicker.py"
+  install -m 0755 "$REPO_DIR/port-bin/hyprpicker-rs/target/release/hyprpicker-rs" \
+    "$BIN_DIR/hyprpicker-rs"
+  install -m 0755 "$REPO_DIR/port-bin/hyprpicker-rs/wrapper.sh" "$BIN_DIR/hyprpicker"
+  install -m 0755 "$BIN_DIR/omarchy-sendkeys" "$BIN_DIR/omarchy-sendkeys.py"
+  install -m 0755 "$REPO_DIR/port-bin/sendkeys-rs/target/release/sendkeys-rs" \
+    "$BIN_DIR/omarchy-sendkeys-rs"
+  install -m 0755 "$REPO_DIR/port-bin/sendkeys-rs/wrapper.sh" "$BIN_DIR/omarchy-sendkeys"
+  install -m 0755 "$BIN_DIR/omarchy-universal-clipboard" \
+    "$BIN_DIR/omarchy-universal-clipboard.py"
+  install -m 0755 \
+    "$REPO_DIR/port-bin/universal-clipboard-rs/target/release/universal-clipboard-rs" \
+    "$BIN_DIR/omarchy-universal-clipboard-rs"
+  install -m 0755 "$REPO_DIR/port-bin/universal-clipboard-rs/wrapper.sh" \
+    "$BIN_DIR/omarchy-universal-clipboard"
   log "hyprctl: Rust shim with Python fallback (restore Python: re-run without --hyprctl=rust)"
+  log "hyprpicker: Rust shim with Python fallback"
+  log "omarchy-sendkeys: Rust shim with Python fallback"
+  log "omarchy-universal-clipboard: Rust shim with Python fallback"
 else
   log "hyprctl: Python shim (default)"
+  log "hyprpicker: Python shim (default)"
+  log "omarchy-sendkeys: Python shim (default)"
+  log "omarchy-universal-clipboard: Python shim (default)"
 fi
 
 # ---- 2. Omarchy config layer 1 (only if absent) ----

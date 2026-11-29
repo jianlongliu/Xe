@@ -23,9 +23,11 @@
 # checks=N failures=M, exit 1 on any failure.
 
 HERE=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
-SHIM=$(dirname "$HERE")/hyprpicker
+SHIM=${SHIM:-$(dirname "$HERE")/hyprpicker}
 [[ -f $SHIM ]] || { echo "no shim at $SHIM"; exit 1; }
-python3 -c "import sys" 2>/dev/null || { echo "python3 required"; exit 1; }
+if head -1 "$SHIM" | grep -q python; then
+  python3 -c "import sys" 2>/dev/null || { echo "python3 required"; exit 1; }
+fi
 
 checks=0
 failures=0
