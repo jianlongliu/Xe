@@ -10,7 +10,7 @@
 # Usage: ./install.sh [--hyprctl=python|rust] [--rust-shims]
 #   Omarchy must already be installed (its installer places it at ~/.local/share/omarchy).
 #   --hyprctl=rust (alias: --rust-shims) builds the experimental safe-Rust shims
-#   (hyprctl, hyprpicker, sendkeys, universal-clipboard, apply-theme) and installs them with
+#   (hyprctl, hyprpicker, sendkeys, universal-clipboard, apply-theme, materal-update) and installs them with
 #   Python fallbacks (needs cargo). Re-run without the flag to restore Python.
 #   Default: python.
 
@@ -58,6 +58,8 @@ if [[ $HYPRCTL_IMPL == rust ]]; then
     --manifest-path "$REPO_DIR/port-bin/universal-clipboard-rs/Cargo.toml"
   cargo build --release --locked \
     --manifest-path "$REPO_DIR/port-bin/apply-theme-rs/Cargo.toml"
+  cargo build --release --locked \
+    --manifest-path "$REPO_DIR/port-bin/materal-update-rs/Cargo.toml"
 
   # Gate the switch on the contract suites: a broken build must never replace a
   # working shim. The suites fake niri/loginctl and touch no real session.
@@ -89,6 +91,10 @@ if [[ $HYPRCTL_IMPL == rust ]]; then
   fi
   if ! bash "$REPO_DIR/port-bin/tests/test-apply-theme-shim.sh"; then
     warn "apply-theme differential suite failed; keeping the existing writer and aborting."
+    exit 1
+  fi
+  if ! bash "$REPO_DIR/port-bin/tests/test-materal-update-shim.sh"; then
+    warn "materal-update differential suite failed; keeping the existing writer and aborting."
     exit 1
   fi
 fi
@@ -130,17 +136,23 @@ if [[ $HYPRCTL_IMPL == rust ]]; then
     "$BIN_DIR/omarchy-niri-apply-theme-rs"
   install -m 0755 "$REPO_DIR/port-bin/apply-theme-rs/wrapper.sh" \
     "$BIN_DIR/omarchy-niri-apply-theme"
+  install -m 0755 "$BIN_DIR/materal-update" "$BIN_DIR/materal-update.py"
+  install -m 0755 "$REPO_DIR/port-bin/materal-update-rs/target/release/materal-update-rs" \
+    "$BIN_DIR/materal-update-rs"
+  install -m 0755 "$REPO_DIR/port-bin/materal-update-rs/wrapper.sh" "$BIN_DIR/materal-update"
   log "hyprctl: Rust shim with Python fallback (restore Python: re-run without --hyprctl=rust)"
   log "hyprpicker: Rust shim with Python fallback"
   log "omarchy-sendkeys: Rust shim with Python fallback"
   log "omarchy-universal-clipboard: Rust shim with Python fallback"
   log "omarchy-niri-apply-theme: Rust shim with Python fallback"
+  log "materal-update: Rust shim with Python fallback"
 else
   log "hyprctl: Python shim (default)"
   log "hyprpicker: Python shim (default)"
   log "omarchy-sendkeys: Python shim (default)"
   log "omarchy-universal-clipboard: Python shim (default)"
   log "omarchy-niri-apply-theme: Python shim (default)"
+  log "materal-update: Python shim (default)"
 fi
 
 # ---- 2. Omarchy config layer 1 (only if absent) ----

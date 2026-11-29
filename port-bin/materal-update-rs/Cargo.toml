@@ -1,0 +1,17 @@
+[package]
+name = "materal-update-rs"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+description = "Re-derive a matugen theme from the current wallpaper, safe Rust"
+
+[dependencies]
+regex = "1"
+serde_json = { version = "1", features = ["preserve_order"] }
+sha2 = "0.10"
+toml = "0.8"
+
+[profile.release]
+strip = true
+lto = true
+codegen-units = 1
