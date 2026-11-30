@@ -14,6 +14,7 @@ git apply --reverse --check ~/.config/omarchy/niri-port/plugin-patches/<id>.patc
 |---|---|
 | `ronald.input-sources.patch` | `badgeOverrides` (Model.js) + `startupSource`/`applyStartupSource` (Panel.qml) so the first input source after a shell start is rime |
 | `meviusisback.ai-subs.patch` | Font size from `caption` to `font.body` (five places), plus a leading pad and spacing so the chip lines up with the built-in widgets |
+| `io.github.jeocrypto.launchpad.patch` | `BackgroundEffect.blurRegion` on the Spotlight panel so niri frosts only the centered card; a `surface` colour derived from the theme's `lighter_background` instead of near-black `background` |
 | `jianlongliu.workspaces.patch` | Dynamic workspace pill count (`1..N` by occupancy, never below 2) |
 
 **`charlieras262.floating-bar.patch` retired 2026-10-04** — it used to carry the floating bar's niri

@@ -62,8 +62,8 @@
 **bar 本体不走这条**（2026-10-04 起）：它是 shell 树里的 `omarchy.bar`，由 `niri.patch` 交付；
 真要退回"插件形态"，就照 §5.4 记的上游 URL 装插件并把 `bar.id` 改回去。
 
-装完**只有 2 个需要重放本地魔改**（`niri-port/plugin-patches/` 里那 3 个 patch，用法见该目录 README）：
-`meviusisback.ai-subs`、`ronald.input-sources`。
+装完**需要重放本地魔改的**见 `niri-port/plugin-patches/` 里那 4 个 patch（用法见该目录 README）：
+`meviusisback.ai-subs`、`ronald.input-sources`、`io.github.jeocrypto.launchpad`。
 `jrmmhm.pocket` 与 `io.github.claudsondouglas.arcdock` **无本地改动**，装完即用。
 
 3 个自研的**不要**用 `plugin add`（它们没有 `.git`，也装不出正确 id）：
@@ -376,7 +376,7 @@ journalctl -t omarchy-shell --since "-10min" | tail -50
 | `~/.config/omarchy/shell.json` | 插件开关 + bar 布局 + 内联设置；**实际取值已进仓库** `home/.config/omarchy/shell.json` |
 | `~/.config/omarchy/shell.toml` | 字号 / 通透度（`[bar] icon-font` 要 `Style.qml` 白名单）；仓库 `home/.config/omarchy/shell.toml` |
 | `~/.config/omarchy/extensions/omarchy-menu.jsonc` | 菜单 override；仓库 `home/.config/omarchy/extensions/omarchy-menu.jsonc` |
-| `~/.config/omarchy/niri-port/plugin-patches/` | 第三方插件的本地魔改存档（3 个 patch + README） |
+| `~/.config/omarchy/niri-port/plugin-patches/` | 第三方插件的本地魔改存档（4 个 patch + README） |
 | `~/Projects/onarchi/.config/omarchy/plugins/jianlongliu.arch-logo/` | 自研插件源码正本（仓库 `home/.config/omarchy/plugins/` 下仅此一份） |
 | `~/Projects/onarchi/split-lock/` | `jianlongliu.split-lock` 源码正本 |
 | `docs/plugins.md` | 本文档正本 |

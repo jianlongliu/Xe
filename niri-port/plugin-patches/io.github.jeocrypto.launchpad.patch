@@ -1,0 +1,53 @@
+diff --git a/Launchpad.qml b/Launchpad.qml
+index cc77f6f..244a26c 100644
+--- a/Launchpad.qml
++++ b/Launchpad.qml
+@@ -14,6 +14,7 @@ import QtQuick.Effects
+ import Quickshell
+ import Quickshell.Io
+ import Quickshell.Wayland
++import Quickshell.Wayland._BackgroundEffect
+ import Quickshell.Widgets
+ 
+ Item {
+@@ -49,6 +50,17 @@ Item {
+   readonly property color fg: palette.bright_foreground || palette.foreground
+   readonly property color accent: palette.accent
+ 
++  function mix(c, d, t) { return Qt.rgba(c.r + (d.r - c.r) * t, c.g + (d.g - c.g) * t, c.b + (d.b - c.b) * t, 1) }
++
++  // The card is a raised surface, so it must NOT reuse `background`: in most
++  // dark themes that is near-black (#111418 here) and the panel reads as a
++  // black hole. Themes ship `lighter_background` one step up for exactly this,
++  // then lift it further toward the foreground -- a single step still measured
++  // as luma 47/255 on this theme, which the user called too dark.
++  // Derived from the theme, never a hardcoded colour.
++  readonly property color surfaceBase: palette.lighter_background || bg
++  readonly property color surface: mix(surfaceBase, fg, 0.22)
++
+   function tint(name) { return palette[name] || palette.accent }
+   function alpha(c, a) { return Qt.rgba(c.r, c.g, c.b, a) }
+ 
+@@ -430,6 +442,13 @@ Item {
+     WlrLayershell.namespace: "launchpad"
+     WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+ 
++    // niri (Omarchy on niri) has no Hyprland-style `ignore_alpha`, so a plain
++    // layer-rule `blur true` would frost this full-screen transparent surface
++    // end to end. Request a shaped ext-background-effect region that tracks the
++    // card instead -- the same mechanism Omarchy's own popups/menu use (see
++    // shell/Ui/KeyboardPanel.qml). niri then blurs only behind the card.
++    BackgroundEffect.blurRegion: Region { item: card; radius: 28 }
++
+     onVisibleChanged: if (visible) { card.opacity = 0; card.scale = 0.96; appear.start(); search.forceActiveFocus() }
+ 
+     // Clicking anywhere outside the card closes it.
+@@ -446,7 +465,7 @@ Item {
+       radius: 28
+       // Hyprland blurs the "launchpad" layer behind the card (ignore_alpha
+       // skips the transparent area around it).
+-      color: root.alpha(root.bg, 0.78)
++      color: root.alpha(root.surface, 0.78)
+       border.width: 0.5
+       border.color: root.alpha(root.fg, 0.16)
+       transformOrigin: Item.Center
