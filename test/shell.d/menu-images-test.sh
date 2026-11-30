@@ -208,7 +208,7 @@ done
 chmod +x "$bg_bin/"*
 status=0
 HOME="$bg_home" OMARCHY_PATH="$ROOT" PATH="$bg_bin:$ROOT/bin:$PATH" XDG_CACHE_HOME="$cache_home" BG_CALLS="$tmp/bg-calls" \
-  "$ROOT/bin/omarchy-theme-bg-switcher" >/dev/null 2>&1 || status=$?
+  "$ROOT/port-bin/omarchy-theme-bg-switcher" >/dev/null 2>&1 || status=$?
 if (( status == 3 )) && grep -q 'No background was found for theme' "$tmp/bg-calls" && ! grep -q 'image-selector open' "$tmp/bg-calls"; then
   pass "background switcher with no backgrounds says so instead of opening an empty picker"
 else
@@ -219,7 +219,7 @@ fi
 # theme and prints the resolved row list when images exist.
 : >"$tmp/bg-calls"
 empty_rows=$(HOME="$bg_home" OMARCHY_PATH="$ROOT" PATH="$bg_bin:$ROOT/bin:$PATH" XDG_CACHE_HOME="$cache_home" BG_CALLS="$tmp/bg-calls" \
-  "$ROOT/bin/omarchy-theme-bg-switcher" --print-rows)
+  "$ROOT/port-bin/omarchy-theme-bg-switcher" --print-rows)
 if [[ -z $empty_rows && ! -s $tmp/bg-calls ]]; then
   pass "background switcher --print-rows prints nothing silently when no backgrounds exist"
 else
@@ -228,10 +228,55 @@ fi
 
 printf 'bg' >"$bg_home/.local/state/omarchy/current/theme/backgrounds/wall.png"
 bg_rows=$(HOME="$bg_home" OMARCHY_PATH="$ROOT" PATH="$stub_bin:$ROOT/bin:$PATH" XDG_CACHE_HOME="$cache_home" \
-  "$ROOT/bin/omarchy-theme-bg-switcher" --print-rows)
+  "$ROOT/port-bin/omarchy-theme-bg-switcher" --print-rows)
 grep -q "$bg_home/.local/state/omarchy/current/theme/backgrounds/wall.png" <<<"$bg_rows" ||
   fail "background switcher --print-rows prints the current theme's backgrounds" "$bg_rows"
 pass "background switcher --print-rows prints the current theme's backgrounds"
+
+# The picker matches the current background against its rows by exact path.
+# A backgrounds directory reached through a symlink lists under that symlink
+# path, while the state link resolves to the real file behind it, so the
+# current row must be reported in the listing's spelling.
+user_bg_images="$tmp/user-bg-images"
+mkdir -p "$user_bg_images" "$bg_home/.config/omarchy/backgrounds" "$bg_home/.local/state/omarchy/current"
+printf 'user-bg' >"$user_bg_images/wall.png"
+ln -s "$user_bg_images" "$bg_home/.config/omarchy/backgrounds/plain"
+ln -s "$user_bg_images/wall.png" "$bg_home/.local/state/omarchy/current/background"
+user_rows=$(HOME="$bg_home" OMARCHY_PATH="$ROOT" PATH="$stub_bin:$ROOT/bin:$PATH" XDG_CACHE_HOME="$cache_home" \
+  "$ROOT/port-bin/omarchy-theme-bg-switcher" --print-rows)
+grep -q "$bg_home/.config/omarchy/backgrounds/plain/wall.png" <<<"$user_rows" ||
+  fail "background switcher lists the user's backgrounds" "$user_rows"
+if grep -q "$bg_home/.local/state/omarchy/current/theme/backgrounds/wall.png" <<<"$user_rows"; then
+  fail "background switcher hides the theme's stock backgrounds behind the user's set" "$user_rows"
+fi
+pass "background switcher lists the user's backgrounds instead of the theme's stock set"
+current_row=$(HOME="$bg_home" OMARCHY_PATH="$ROOT" PATH="$stub_bin:$ROOT/bin:$PATH" XDG_CACHE_HOME="$cache_home" \
+  "$ROOT/port-bin/omarchy-theme-bg-switcher" --print-current)
+if [[ $current_row == "$bg_home/.config/omarchy/backgrounds/plain/wall.png" ]]; then
+  pass "background switcher --print-current resolves a row behind a symlinked background dir"
+else
+  fail "background switcher --print-current resolves a row behind a symlinked background dir" "row=$current_row"
+fi
+
+: >"$tmp/bg-calls"
+HOME="$bg_home" OMARCHY_PATH="$ROOT" PATH="$bg_bin:$stub_bin:$ROOT/bin:$PATH" XDG_CACHE_HOME="$cache_home" BG_CALLS="$tmp/bg-calls" \
+  "$ROOT/port-bin/omarchy-theme-bg-switcher" --preload
+if grep -q '^omarchy-shell image-selector preload ' "$tmp/bg-calls"; then
+  pass "background switcher --preload hands the picker rows through the same directory choice"
+else
+  fail "background switcher --preload hands the picker rows through the same directory choice" "$(cat "$tmp/bg-calls" 2>/dev/null)"
+fi
+
+mkdir -p "$bg_home/bin"
+install -m 0755 "$ROOT/port-bin/omarchy-theme-bg-switcher" "$bg_home/bin/omarchy-theme-bg-switcher"
+delegated_rows=$(HOME="$bg_home" OMARCHY_PATH="$ROOT" PATH="$stub_bin:$ROOT/bin:$PATH" XDG_CACHE_HOME="$cache_home" \
+  "$ROOT/bin/omarchy-theme-bg-switcher" --print-rows)
+if grep -q "$bg_home/.config/omarchy/backgrounds/plain/wall.png" <<<"$delegated_rows" &&
+  ! grep -q "$bg_home/.local/state/omarchy/current/theme/backgrounds/wall.png" <<<"$delegated_rows"; then
+  pass "background switcher delegates the absolute CLI route to the port shim"
+else
+  fail "background switcher delegates the absolute CLI route to the port shim" "$delegated_rows"
+fi
 
 # Block converters behind a gate: printing lazy rows must neither await them
 # nor start one process per image. Repeated refreshes share one worker pool.

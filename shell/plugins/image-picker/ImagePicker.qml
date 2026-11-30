@@ -538,7 +538,7 @@ Item {
   Process {
     id: backgroundRowsProc
     property bool queued: false
-    command: [root.omarchyPath + "/bin/omarchy-theme-bg-switcher", "--print-rows"]
+    command: ["omarchy-theme-bg-switcher", "--print-rows"]
     stdout: StdioCollector {
       onStreamFinished: root.updateBackgroundRows(String(text || "").trim())
     }
@@ -553,7 +553,7 @@ Item {
   Process {
     id: currentBackgroundProc
     property bool queued: false
-    command: ["readlink", "-f", root.stateHome + "/omarchy/current/background"]
+    command: ["omarchy-theme-bg-switcher", "--print-current"]
     stdout: StdioCollector {
       waitForEnd: true
       onStreamFinished: {

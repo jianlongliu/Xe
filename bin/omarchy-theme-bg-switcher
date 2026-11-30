@@ -5,6 +5,15 @@
 # omarchy:name=bg-switcher
 # omarchy:aliases=omarchy background
 
+# The port's shim owns the picker's directory choice and current-row
+# resolution. The CLI dispatcher runs this file by absolute path, so delegate
+# here before any upstream logic; the shell reaches the shim by name. Run the
+# upstream behavior with OMARCHY_BG_SWITCHER_NO_DELEGATE=1 and the absolute
+# path.
+if [[ ${OMARCHY_BG_SWITCHER_NO_DELEGATE:-0} != 1 && -x $HOME/bin/omarchy-theme-bg-switcher ]]; then
+  exec "$HOME/bin/omarchy-theme-bg-switcher" "$@"
+fi
+
 print_rows=false
 if [[ ${1:-} == "--print-rows" ]]; then
   print_rows=true

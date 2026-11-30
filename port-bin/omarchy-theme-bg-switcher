@@ -1,0 +1,82 @@
+#!/bin/bash
+
+# Port shim for the background picker. The upstream switcher lists the current
+# theme's stock backgrounds ahead of the user's own set for the same theme.
+# Once the user has backgrounds for a theme, list only those; fall back to the
+# theme's set only when the user has none. The shell calls this by name, and
+# $OMARCHY_PATH/bin/omarchy-theme-bg-switcher delegates here so the
+# `omarchy background` route reaches the same behavior.
+
+set -u
+
+OMARCHY_PATH="${OMARCHY_PATH:-$HOME/.local/share/omarchy}"
+menu_images="$OMARCHY_PATH/bin/omarchy-menu-images"
+[[ -x $menu_images ]] || menu_images="omarchy-menu-images"
+
+theme_name=$(cat "$HOME/.local/state/omarchy/current/theme.name" 2>/dev/null)
+current_background=$(readlink -f "$HOME/.local/state/omarchy/current/background" 2>/dev/null)
+theme_backgrounds="$HOME/.local/state/omarchy/current/theme/backgrounds"
+user_backgrounds="$HOME/.config/omarchy/backgrounds/$theme_name"
+
+has_backgrounds() {
+  [[ -d $1 ]] || return 1
+  [[ -n $(find -L "$1" -maxdepth 1 -type f \
+    \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.gif' -o -iname '*.bmp' -o -iname '*.webp' \
+       -o -iname '*.mp4' -o -iname '*.m4v' -o -iname '*.mov' -o -iname '*.webm' -o -iname '*.mkv' -o -iname '*.avi' \) \
+    -print -quit 2>/dev/null) ]]
+}
+
+image_dirs=("$theme_backgrounds")
+if has_backgrounds "$user_backgrounds"; then
+  image_dirs=("$user_backgrounds")
+fi
+
+# The picker matches the current background against its rows by exact path. A
+# backgrounds directory reached through a symlink lists under that symlink
+# path, while readlink resolves the file behind it, so report the row path
+# when the current file is one of the rows.
+print_current() {
+  local dir match
+  if [[ -n $current_background ]]; then
+    for dir in "${image_dirs[@]}"; do
+      [[ -d $dir ]] || continue
+      match=$(find -L "$dir" -maxdepth 1 -type f -samefile "$current_background" -print -quit 2>/dev/null)
+      if [[ -n $match ]]; then
+        printf '%s\n' "$match"
+        return 0
+      fi
+    done
+  fi
+  printf '%s\n' "$current_background"
+}
+
+case "${1:-}" in
+  --print-rows)
+    exec "$menu_images" \
+      --lazy-thumbnails \
+      --print-rows \
+      --selected "$current_background" \
+      "${image_dirs[@]}"
+    ;;
+  --print-current)
+    print_current
+    ;;
+  --preload)
+    exec "$menu_images" \
+      --preload \
+      --selected "$current_background" \
+      "${image_dirs[@]}"
+    ;;
+  *)
+    "$menu_images" \
+      --selected "$current_background" \
+      "${image_dirs[@]}"
+    status=$?
+
+    if (( status == 3 )); then
+      omarchy-notification-send "$(omarchy-i18n theme.noBackground)" -t 2000
+    fi
+
+    exit "$status"
+    ;;
+esac

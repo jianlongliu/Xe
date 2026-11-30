@@ -889,6 +889,26 @@ index 552b700c7..d3b7a010a 100755
 -  -font omarchy -pointsize 432 -fill "$accent" -gravity center -annotate +0+0 $'' \
 +  -font "$font" -pointsize 432 -fill "$accent" -gravity center -annotate +0+0 $'' \
    "$theme/backgrounds/omarchy.png"
+diff --git a/bin/omarchy-theme-bg-switcher b/bin/omarchy-theme-bg-switcher
+index e005702bf..a311883ec 100755
+--- a/bin/omarchy-theme-bg-switcher
++++ b/bin/omarchy-theme-bg-switcher
+@@ -5,6 +5,15 @@
+ # omarchy:name=bg-switcher
+ # omarchy:aliases=omarchy background
+ 
++# The port's shim owns the picker's directory choice and current-row
++# resolution. The CLI dispatcher runs this file by absolute path, so delegate
++# here before any upstream logic; the shell reaches the shim by name. Run the
++# upstream behavior with OMARCHY_BG_SWITCHER_NO_DELEGATE=1 and the absolute
++# path.
++if [[ ${OMARCHY_BG_SWITCHER_NO_DELEGATE:-0} != 1 && -x $HOME/bin/omarchy-theme-bg-switcher ]]; then
++  exec "$HOME/bin/omarchy-theme-bg-switcher" "$@"
++fi
++
+ print_rows=false
+ if [[ ${1:-} == "--print-rows" ]]; then
+   print_rows=true
 diff --git a/bin/omarchy-theme-set b/bin/omarchy-theme-set
 index 02c4e00c0..ec66c1e80 100755
 --- a/bin/omarchy-theme-set
@@ -2904,6 +2924,28 @@ index c81ac8ae1..8e00c4f59 100644
      BorderSurface {
        id: card
        width: root.cardWidth
+diff --git a/shell/plugins/image-picker/ImagePicker.qml b/shell/plugins/image-picker/ImagePicker.qml
+index fa5fe24ba..1fdbcfbe9 100644
+--- a/shell/plugins/image-picker/ImagePicker.qml
++++ b/shell/plugins/image-picker/ImagePicker.qml
+@@ -538,7 +538,7 @@ Item {
+   Process {
+     id: backgroundRowsProc
+     property bool queued: false
+-    command: [root.omarchyPath + "/bin/omarchy-theme-bg-switcher", "--print-rows"]
++    command: ["omarchy-theme-bg-switcher", "--print-rows"]
+     stdout: StdioCollector {
+       onStreamFinished: root.updateBackgroundRows(String(text || "").trim())
+     }
+@@ -553,7 +553,7 @@ Item {
+   Process {
+     id: currentBackgroundProc
+     property bool queued: false
+-    command: ["readlink", "-f", root.stateHome + "/omarchy/current/background"]
++    command: ["omarchy-theme-bg-switcher", "--print-current"]
+     stdout: StdioCollector {
+       waitForEnd: true
+       onStreamFinished: {
 diff --git a/shell/plugins/menu/Menu.qml b/shell/plugins/menu/Menu.qml
 index 0e609882a..db0209746 100644
 --- a/shell/plugins/menu/Menu.qml

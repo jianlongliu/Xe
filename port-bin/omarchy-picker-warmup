@@ -9,9 +9,6 @@
 #
 # Disable with: touch ~/.local/state/omarchy/toggles/picker-warmup-off
 
-theme_name=$(cat "$HOME/.local/state/omarchy/current/theme.name" 2>/dev/null)
-current_background=$(readlink -f "$HOME/.local/state/omarchy/current/background" 2>/dev/null)
-
 warm() {
   local label="$1"
   shift
@@ -31,13 +28,10 @@ warm() {
 warm theme omarchy-theme-switcher --print-rows
 
 # Order matters: the shell keeps only the last preloaded row set in memory, so
-# the background picker goes last. Its arguments must stay identical to
-# omarchy-theme-bg-switcher, otherwise the warmed rows are not the ones the real
-# open asks for and the work is wasted.
-warm background omarchy-menu-images --preload \
-  --selected "$current_background" \
-  "$HOME/.local/state/omarchy/current/theme/backgrounds" \
-  "$HOME/.config/omarchy/backgrounds/$theme_name"
+# the background picker goes last. The switcher owns the row directory choice
+# (user backgrounds replace the theme's stock set when present), so warm
+# through it rather than repeating its arguments here.
+warm background omarchy-theme-bg-switcher --preload
 
 # The row pipeline only stats the cached thumbnails; the decode happens later in
 # the picker. Pulling them into the page cache now is what makes the first open
