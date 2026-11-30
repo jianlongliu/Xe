@@ -53,7 +53,7 @@ SUBSCRIPTION = re.compile(
 # which invent users on purpose. `manual/` is excluded because a documentation
 # example address is not a leak — the rule applies where a real value would be
 # consulted, not where a placeholder is being explained.
-SELF_OWNED = ("docs/", "local-config/", "niri-config/", "etc/", "agents/")
+SELF_OWNED = ("docs/", ".config/", "niri-config/", "etc/", "agents/")
 FIXTURE_MARKER = ("test/", "fixtures/")
 
 ALLOWED_HOME = {"you", "me", "u", "user", "username", "example", "owner", "someone", "test-user"}

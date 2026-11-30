@@ -32,6 +32,11 @@ Some trees ship in neither package and exist only in the repo: `manual/`
 (user manual chapters), `agents/skills/` (contributor task guides), `docs/`,
 `test/`, and `plans/`.
 
+The port's machine layer is repo-only and mirrors the live filesystem rather than the package build:
+`.config/**` is `~/.config/**`, `etc/**` is `/etc/**`, and `niri-config/` holds only the niri
+templates (`omarchy.kdl.template`, `shell.json`). `config/**` above is upstream's default tree, not
+this machine's. See `README.md` and `.config/README.md`.
+
 Three layers populate `$HOME`:
 
 1. **Seed** — `omarchy-settings` ships static defaults to `/etc/skel/`.
@@ -344,7 +349,7 @@ On this machine no `omarchy-*` package is installed at all (`/etc/skel` is stock
 Arch, `/etc/fastfetch/` absent), so fastfetch reads the user-level file and that
 file is what runs. It is upstream's config with the logo swapped — builtin
 `arch` instead of the `~/.config/omarchy/branding/about.txt` art — and it is
-collected in `local-config/fastfetch/config.jsonc`.
+collected in `.config/fastfetch/config.jsonc`.
 
 ## Quick reference: where does X live?
 

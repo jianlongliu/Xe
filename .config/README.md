@@ -22,6 +22,9 @@ adjust fonts and DPI.
 | `omarchy/shell.json` | `~/.config/omarchy/shell.json` | bar 布局与 idle 计时：`bar.id = omarchy.bar`（**2026-10-04 起：浮空实现并进官方 bar 目录 `shell/plugins/bar/`、随 `niri.patch` 走，不再是插件**，见 `docs/plugins.md` §5.4）、`bar.floatGap = 8`（浮空间隙；`Bar.qml` 的 `exclusiveZone` 已把它算进预留区，见 `docs/visual.md` §47）、`idle.lock 1800` / `idle.screensaver 300`、`disabledPlugins: ["omarchy.lock"]`。**2026-10-28 上游 FF 后跑了两条 bar 布局迁移**：`1791969355` 把旧的 `centerAnchor: omarchy.clock` 拆成 `centerBegin: [indicators]` / `center: [clock]` / `centerEnd: [weather, menu]`（上游 bar 改成中间成组、两翼分列的结构），`1791968925` 把 tray 写进布局（空 `tray` 段已清掉）。⚠ 钉的是**本机 bar 偏好**＋ 4 个不在仓库里的第三方部件，见下 |
 | `omarchy/extensions/omarchy-menu.jsonc` | 同上 | 菜单 override：3 个 setup 项的 label + icon（上游只给 action，会显示成 raw id）＋ screensaver 的 6 条 `when:"false"` 屏蔽（用户要求禁用，见 `docs/local-overrides.md`）＋ **2026-09-22 再屏蔽 6 条**（`style.unlock` / `install.webapp` / `install.preinstalls` / `update.channel` / `update.config.{plymouth,shell}`，逐条根因见 `docs/behavior.md` §8 第 27 条）＋ **Update 菜单改造**（`update.omarchy` 显示成 "Pacman"、新增 `update.aur` = `paru -Sua` / `update.plugins` = `omarchy plugin update`，见同卷 §8 第 28 条）＋ **再屏蔽 `update.password.drive`**（无 LUKS，见同卷 §8 第 28 条的逐行体检）＋ **2026-11-16 Flux 入口**（`trigger.share.flux`；Share 的 Clipboard/File/Folder/Receive 改走 `flux-share`，LocalSend 已卸） |
 | `fastfetch/config.jsonc` | `~/.config/fastfetch/config.jsonc` | 纯观感：**上游那份 Fastfetch 展示配置**（`etc/fastfetch/config.jsonc`）逐字节照抄，**只换了 logo 段** —— `type: file` + `~/.config/omarchy/branding/about.txt`（本机没有 branding 目录）→ `type: builtin` + `source: arch`，padding 原样；**上游那条 `"color": { "1": "green" }` 已删** —— 它会把内置 Arch logo 从原生青蓝（`[1m[36m`）染成主题绿，看着"像套了个主题"。⚠ 里面几条 `omarchy-version*` / `omarchy-theme-current` / `omarchy-version-pkgs` 要求 `$OMARCHY_PATH/bin` 在 PATH 里；本机 `/etc/fastfetch/` 不存在（dev-link 装机没装 `omarchy-settings` 包），所以这份用户级配置**就是在跑的那份**（见 `docs/file-layout.md`、`docs/local-overrides.md` §8 第 14 条） |
+| `niri/*.kdl` | `~/.config/niri/…` | 本机在用的七份 niri 配置（`config` + `input/monitor/layout/window-rules/effects/binds`）；家目录参数化，由 `scripts/kdl-sync.sh` 对账 |
+| `omarchy/plugins/jianlongliu.*` | `~/.config/omarchy/plugins/…` | 自研 bar 部件源码（Arch logo、胶囊工作区）；`install.sh` 装进 `~/.config/omarchy/plugins/` |
+| `fontconfig/conf.d/60-cjk-fallback.conf` | `~/.config/fontconfig/conf.d/…` | 中文字体回退；缺了中文会落到 MS Gothic、图标无回退 |
 
 配色走 **Omarchy 自己的主题**，没有私有主题文件：
 
@@ -33,38 +36,40 @@ config-file = ?"~/.local/state/omarchy/current/theme/ghostty.conf"
 `?` 表示文件不在也不报错。**2026-09-20 之前本机卡在 DMS 时代遗留的静态主题 `theme = dankcolors`
 上，那份文件没有任何生成器、仓库和上游都搜不到出处，所以已删掉改回这条路。**
 
-不在这个目录里的两类本机文件，分别在仓库别处：
-
-- **自研插件源码** → `plugins/`（如 `plugins/jianlongliu.arch-logo/`）与 `split-lock/`。
-- **根文件系统里的**（`/usr/local/bin/ir-light`）→ `split-lock/ir-light`。
+自研插件源码也在这个镜像里：`.config/omarchy/plugins/`（如 `jianlongliu.arch-logo/`）。根文件系统里的
+`/usr/local/bin/ir-light` 不在 `~/.config` 下，仍放 `split-lock/ir-light`。
 
 ## 怎么用到自己机器上
 
 ```bash
-cp local-config/ghostty/config ~/.config/ghostty/config          # 先备份你自己的
-cp local-config/systemd/user/materal-recolor.* ~/.config/systemd/user/
+cp .config/ghostty/config ~/.config/ghostty/config          # 先备份你自己的
+cp .config/systemd/user/materal-recolor.* ~/.config/systemd/user/
 systemctl --user enable --now materal-recolor.path              # 需要 ~/bin/materal-update 在位
 ghostty +validate-config                                        # 无输出即通过
-install -Dm644 local-config/fastfetch/config.jsonc ~/.config/fastfetch/config.jsonc  # 纯观感，可跳过
+install -Dm644 .config/fastfetch/config.jsonc ~/.config/fastfetch/config.jsonc  # 纯观感，可跳过
 ```
 
 - **字体是个人口味**：`font-family = SFMono Nerd Font` / `Microsoft YaHei`、`mouse-scroll-multiplier`、
   `async-backend = epoll` 这些换机按需改，只有上面那三条（`window-decoration` / `background-opacity` /
   `background-blur-radius`）是移植必需。
 - `materal-recolor.service` 写的是 `%h/bin/materal-update`，**没有家目录字面量** —— 直接可用，
-  不需要像 `niri-config/local/` 那样做 `sed` 替换。
+  不需要像 `.config/niri/` 那样做 `sed` 替换。
 
 ## 两份怎么保持同步
 
-机器上的 `~/.config/` 是**权威版**，本目录是它的逐字节镜像（这些文件里本来就没有家目录字面量，
-所以不像 niri 配置那样存在"占位符差异"）：
+机器上的 `~/.config/` 是**权威版**。除 `.config/niri/` 的七份 kdl（家目录参数化，由
+`scripts/kdl-sync.sh` 对账）和下面说明的个人/生成项外，本目录是它的逐字节镜像。
 
 ```bash
 cd ~/Projects/onarchi
-./scripts/local-files-sync.sh     # 三层一起对账：local-config/ + plugins/ + split-lock/ir-light
+./scripts/local-files-sync.sh     # .config/（除 niri）+ split-lock/ir-light
+./scripts/kdl-sync.sh             # .config/niri/*.kdl
 ```
 
-改完机器上的文件再跑一次，`DIFF` / `MISSING` 就是漂移。脚本在没装这些东西的机器上会 `skip`。
+`ghostty/config` 的字体、`shell.json` 的 bar 布局、`tonal-spot/colors.toml` 是个人/生成项，`DIFF`
+不一定是错；按上面的说明判断是否回写。
+
+改完机器上的文件再跑对应脚本，`DIFF` / `MISSING` 就是漂移。脚本在没装这些东西的机器上会 `skip`。
 
 ## 收齐了吗
 
@@ -81,5 +86,5 @@ cd ~/Projects/onarchi
 `~/.config/omarchy/{shell.json,shell.toml}` 是**热监听**（存盘即生效）；但仓库里这份改了**不会**自动
 同步到机器 —— 方向是"机器 → 仓库"，回写靠 `local-files-sync.sh` 报 `DIFF` 后人工 `cp`。
 
-`~/.config/fastfetch/config.jsonc`（上游展示配置 + 内置 Arch logo）2026-09-22 收在 `local-config/fastfetch/` 下，
+`~/.config/fastfetch/config.jsonc`（上游展示配置 + 内置 Arch logo）2026-09-22 收在 `.config/fastfetch/` 下，
 与机器上那份逐字节相同；纯观感，不影响移植。

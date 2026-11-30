@@ -1,12 +1,11 @@
 #!/bin/sh
-# Three families of machine-authored files are collected in this repo, each authored on the machine
+# Two families of machine-authored files are collected in this repo, each authored on the machine
 # and copied here verbatim:
 #
-#   local-config/**            <- ~/.config/**            (no substitution: these files carry no home literals)
-#   plugins/jianlongliu.*      <- ~/.config/omarchy/plugins/jianlongliu.*   (self-written plugin sources)
+#   .config/**                 <- ~/.config/**            (no substitution: these files carry no home literals)
 #   split-lock/ir-light        <- /usr/local/bin/ir-light
 #
-# Unlike niri-config/local/ (which is the placeholder version of ~/.config/niri/*.kdl, compared by
+# Unlike .config/niri/*.kdl (which is the placeholder version of ~/.config/niri/*.kdl, compared by
 # scripts/kdl-sync.sh after a sed), every pair here has to be byte-identical. Anything in this repo
 # that has no machine counterpart is skipped, which is what makes the script usable on a fresh
 # checkout.
@@ -14,7 +13,6 @@ set -eu
 
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 CONF=${XDG_CONFIG_HOME:-$HOME/.config}
-PLUGINS=$CONF/omarchy/plugins
 IR=${IR_LIGHT_PATH:-/usr/local/bin/ir-light}
 fail=0
 
@@ -32,14 +30,9 @@ cmp_one() { # <repo file> <machine file> <label>
   fi
 }
 
-echo "-- local-config/ (-> ~/.config/)"
-for dst in $(cd "$ROOT/local-config" && find . -type f ! -name README.md | sed 's|^\./||' | sort); do
-  cmp_one "$ROOT/local-config/$dst" "$CONF/$dst" "local-config/$dst"
-done
-
-echo "-- plugins/ (-> ~/.config/omarchy/plugins/)"
-for dst in $(cd "$ROOT/plugins" 2>/dev/null && find . -type f ! -name README.md | sed 's|^\./||' | sort); do
-  cmp_one "$ROOT/plugins/$dst" "$PLUGINS/$dst" "plugins/$dst"
+echo "-- .config/ (-> ~/.config/)"
+for dst in $(cd "$ROOT/.config" && find . -type f ! -name README.md ! -path './niri/*' | sed 's|^\./||' | sort); do
+  cmp_one "$ROOT/.config/$dst" "$CONF/$dst" ".config/$dst"
 done
 
 echo "-- split-lock/ir-light (-> /usr/local/bin/ir-light)"
@@ -52,4 +45,4 @@ if [ "$fail" -ne 0 ]; then
   exit 1
 fi
 
-echo "local-config/, plugins/ and split-lock/ir-light match this machine"
+echo ".config/ and split-lock/ir-light match this machine"

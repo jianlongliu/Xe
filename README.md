@@ -22,9 +22,9 @@ standalone installer** — it assumes a working Arch + niri login session and an
   picker warm-up and the display text-size shim).
 - `niri-port/` — the idempotent overlay patch (`niri.patch` + `Niri.qml`) that survives `omarchy update`,
   plus `plugin-patches/` (local edits to third-party bar plugins, applied by hand — nothing replays them).
-- `niri-config/local/` — the niri config this machine actually runs (seven `*.kdl` files: `config` plus
-  `input/monitor/layout/window-rules/effects/binds`; the home directory is a `/home/<user>` placeholder —
-  see the README in that directory).
+- `.config/` — the machine's `~/.config` mirror: the niri config this machine runs (`niri/*.kdl`,
+  seven files, home directory as a `/home/<user>` placeholder), plus ghostty, omarchy
+  (shell.json/toml, extensions, themes, plugins), systemd, fastfetch and fontconfig; see its README.
 - `niri-config/omarchy.kdl.template` + `shell.json` — the other route: one merged file rendered by
   `install.sh` (this machine never used it).
 - `hooks/` — Omarchy update/theme hooks that reapply the port.
@@ -75,19 +75,16 @@ onarchi/
 ├── port-bin/     <- port glue: hyprctl shim + niri system/power/theme/repatch scripts
 │                     install.sh copies these into ~/bin (PATH-first, survives `omarchy update`)
 ├── niri-port/    <- overlay: niri.patch + Niri.qml (reapplied after each update)
-├── niri-config/  <- local/*.kdl (what this machine runs) + omarchy.kdl.template (the other route)
-│                     + shell.json template (floating frosted bar, capsule dots)
-├── local-config/ <- the machine's ~/.config layer: ghostty (decorations off, opacity, blur off)
-│                     + the materal-recolor units; colours come from the Omarchy theme
-│                     + materal-recolor.service/.path; copy over your own, see its README
+├── .config/      <- the machine's ~/.config layer: niri/*.kdl, ghostty, omarchy
+│                     (shell.json/toml, extensions, themes, plugins), systemd, fastfetch, fontconfig
+│                     copy over your own, see its README
+├── niri-config/  <- templates only: omarchy.kdl.template (the other route) + shell.json
 ├── config/       <- upstream Omarchy's default config tree, untouched (NOT this machine's)
 ├── default/, etc/, applications/, icons/, themes/, manual/, migrations/
 │                     <- the rest of upstream Omarchy's tree, carried so the shell and its
 │                        migrations run against the same source the port was built from
 ├── test/         <- upstream's suites (test/cli, test/shell, acceptance.d) + this port's fixes
 ├── agents/       <- agent-facing guides (agents/skills/*.md)
-├── plugins/      <- self-written plugin sources (jianlongliu.arch-logo, jianlongliu.workspaces;
-│                     split-lock has its own dir)
 ├── split-greeter/, split-lock/  <- self-written greeter and lock screen, each with install.sh + tests
 ├── battery-care/ <- self-written charge-threshold keeper: daemon, two units, install.sh + tests
 ├── plans/        <- upstream's design notes (backup, dots, remote, server), carried as-is
@@ -188,7 +185,7 @@ screenshots rather than upstream's default:
 | Workspaces | `omarchy.workspaces` (numbers) | `jianlongliu.workspaces` — one dot per workspace, the focused one stretched into a capsule |
 | Left end | `omarchy.menu` | `jianlongliu.arch-logo` — Arch mark that opens the same menu |
 
-Both non-upstream widgets live in `plugins/` here, and `install.sh` copies them
+Both non-upstream widgets live in `.config/omarchy/plugins/` here, and `install.sh` copies them
 into `~/.config/omarchy/plugins/`. To change any of it, edit
 `~/.config/omarchy/shell.json`: the frosted look is `bar.background` (`glassy`,
 `none` for fully clear, `opaque`), the detach is `bar.floatGap`, and the round

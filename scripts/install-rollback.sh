@@ -32,7 +32,7 @@ build_universe() {
   done
   # Rust-mode extras (absent before an install without --hyprctl=rust).
   UNIVERSE+=(bin/hyprctl.py bin/hyprctl-rs)
-  for p in "$REPO_DIR"/plugins/jianlongliu.*; do
+  for p in "$REPO_DIR"/.config/omarchy/plugins/jianlongliu.*; do
     [[ -d $p ]] && UNIVERSE+=(".config/omarchy/plugins/$(basename "$p")")
   done
   UNIVERSE+=(

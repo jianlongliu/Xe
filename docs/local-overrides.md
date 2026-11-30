@@ -65,14 +65,14 @@
 | 路径 | 内容 | 生效方式 |
 |---|---|---|
 | `shell/` | 移植后的 Omarchy Quickshell 源码（层 1） | `install.sh` 把覆盖层 `git apply` 进 `$OMARCHY_PATH`（幂等），或手工 `~/bin/omarchy-niri-repatch` |
-| `port-bin/*`（14 个） | `hyprctl`、`uwsm-app`、`materal-update`、`omarchy-update`、`omarchy-niri-system`、`omarchy-niri-apply-theme`、`omarchy-niri-repatch`、`omarchy-picker-warmup`、`omarchy-display-text-size`、`omarchy-powerprofiles-{list,set}`、`omarchy-sleep-lock-start`、`omarchy-launch-screensaver`、`omarchy-avatar` | `install.sh` 拷进 `~/bin`（PATH-first） |
+| `port-bin/*`（PATH-first 垫片） | `hyprctl`、`uwsm-app`、`materal-update`、`omarchy-update`、`omarchy-niri-system`、`omarchy-niri-apply-theme`、`omarchy-niri-repatch`、`omarchy-picker-warmup`、`omarchy-display-text-size`、`omarchy-powerprofiles-{list,set}`、`omarchy-sleep-lock-start`、`omarchy-launch-screensaver`、`omarchy-avatar` | `install.sh` 拷进 `~/bin`（PATH-first） |
 | `niri-port/niri.patch` + `Niri.qml` + `plugins/blurwallpaper` | 覆盖层，挺过 `omarchy update` | `~/bin/omarchy-niri-repatch`（幂等） |
 | `niri-port/plugin-patches/` | 3 个插件的本地魔改补丁（第三方 `meviusisback.ai-subs`、`ronald.input-sources` + clone `jianlongliu.workspaces`；**bar 那条 2026-10-04 已退役**，浮空 bar 的改动并进 `niri-port/niri.patch`，见 `docs/plugins.md` §5.4）（+ README 说明怎么生成/怎么重放） | 手工 `git apply`（无自动重放器） |
-| `scripts/kdl-sync.sh`、`scripts/local-files-sync.sh` | 机器 ↔ 仓库的对账：前者比 `niri-config/local/*.kdl`（家目录占位符），后者比 `local-config/` + `plugins/` + `split-lock/ir-light`（逐字节） | 各自直接跑；不在本机则 `skip` |
-| `local-config/` | **本机 `~/.config` 覆盖层**（上游默认树 `config/` 之外那几份）：`ghostty/config`（含 `background-blur-radius = 0` 这条磨砂必需改动；配色走 Omarchy 主题的 `config-file`，不带私有主题文件）、`systemd/user/materal-recolor.{path,service}`、（2026-09-22）`fastfetch/config.jsonc`（上游 fastfetch 展示配置 + 内置 Arch logo 原生青蓝，删了上游的绿覆盖，纯观感） | 拷到 `~/.config/` 对应路径（见该目录 README）；`materal-recolor.path` 还要 `systemctl --user enable --now` |
-| `plugins/jianlongliu.arch-logo/` | 自研 bar 插件的源码（`BarWidget.qml` + `arch-logo.svg` + `manifest.json`；无 `clonedFrom`，不是上游克隆） | 拷到 `~/.config/omarchy/plugins/jianlongliu.arch-logo/` |
+| `scripts/kdl-sync.sh`、`scripts/local-files-sync.sh` | 机器 ↔ 仓库的对账：前者比 `.config/niri/*.kdl`（家目录占位符），后者比 `.config/`（除 niri）+ `split-lock/ir-light`（逐字节） | 各自直接跑；不在本机则 `skip` |
+| `.config/` | **本机 `~/.config` 覆盖层**（上游默认树 `config/` 之外那几份）：`ghostty/config`（含 `background-blur-radius = 0` 这条磨砂必需改动；配色走 Omarchy 主题的 `config-file`，不带私有主题文件）、`systemd/user/materal-recolor.{path,service}`、（2026-09-22）`fastfetch/config.jsonc`（上游 fastfetch 展示配置 + 内置 Arch logo 原生青蓝，删了上游的绿覆盖，纯观感） | 拷到 `~/.config/` 对应路径（见该目录 README）；`materal-recolor.path` 还要 `systemctl --user enable --now` |
+| `.config/omarchy/plugins/jianlongliu.arch-logo/` | 自研 bar 插件的源码（`BarWidget.qml` + `arch-logo.svg` + `manifest.json`；无 `clonedFrom`，不是上游克隆） | 拷到 `~/.config/omarchy/plugins/jianlongliu.arch-logo/` |
 | `split-lock/ir-light` | PAM 人脸栈点名的 IR 补光脚本（`pam_exec.so /usr/local/bin/ir-light`）的仓库副本 | `install -m 0755 split-lock/ir-light /usr/local/bin/ir-light`；**硬件专属，见 §5** |
-| `niri-config/local/*.kdl`（7 份） | **本机在用的 niri 配置**（`config` + `input/monitor/layout/window-rules/effects/binds` 的模块化拆分） | 拷到 `~/.config/niri/`、把 `/home/<user>` 换成自己家目录、按自己显示器改 `monitor.kdl`，然后 `niri validate`；说明见 `niri-config/README.md` |
+| `.config/niri/*.kdl`（7 份） | **本机在用的 niri 配置**（`config` + `input/monitor/layout/window-rules/effects/binds` 的模块化拆分） | 拷到 `~/.config/niri/`、把 `/home/<user>` 换成自己家目录、按自己显示器改 `monitor.kdl`，然后 `niri validate`；说明见 `niri-config/README.md` |
 | `niri-config/omarchy.kdl.template` + `shell.json` 示例 | niri 侧接线 | `install.sh` 会渲染成 `~/.config/niri/omarchy.kdl` 并拷 `shell.json`（**仅当不存在**）；**本机没走这条** —— 用的是模块化拆分，`config.kdl` 直接 include `{input,monitor,layout,window-rules,effects,binds}.kdl`，`omarchy.kdl` 不存在 |
 | `hooks/post-update.d/10-niri-repatch`、`hooks/theme-set.d/{10-niri-border,20-materal}` | 上游真身的 post-update 阶段重放覆盖层；换主题写边框渐变 | 上游钩子机制调用；本机更新垫片不触发 post-update |
 | `split-greeter/`、`split-lock/` | 自研登录器与锁屏，各带 `install.sh` + `tests/` | `sudo ./install.sh`（split-greeter 不碰 `config.toml`，最后一步手工） |
@@ -129,7 +129,7 @@
 - （2026-09-24 追加之二）**新增 `omarchy-launch-screensaver` 垫片**（闲置策略：**不插电到点锁屏**、
   不自己灭屏；规格见 `docs/behavior.md` 的 §8 第 23 条）。它是 `install -m 0755` 从 `port-bin/` 进的 `~/bin`，
   两侧 md5 同为 `659efbdd…`；`port-bin/` 因此从 13 个变 14 个。
-- （同上）`~/.config/omarchy/shell.json`（与仓库 `local-config/omarchy/shell.json` 两份同步、逐字节一致）
+- （同上）`~/.config/omarchy/shell.json`（与仓库 `.config/omarchy/shell.json` 两份同步、逐字节一致）
   的 `idle.screensaver` **150 → 300**；改前备份
   `~/.local/state/backups/.config/omarchy/shell.json.bak-20260924-idle300`。
 - （2026-09-26 追加）**新增 `omarchy-niri-monitor-modes` 垫片**（Display 面板的分辨率滑块后端，规格见 §4）。
@@ -149,7 +149,7 @@
 | `shell.toml` | `[font] base-size 12`；`[bar]` 尺寸 + `background-alpha 0.45` + **`icon-font 12`**（要 `Style.qml` 的白名单，已进覆盖层）；`[popups]/[notifications]/[tooltip]` alpha；`[menu]` 只有 `background-alpha 0.45`、**不写底色**（走主题的 `[menu] background` ＝ matugen 出的 `colors.toml` `background`，跟 `[bar]` 同档半透明磨砂；2026-09-21 起，替掉 9-20 写死的 `"#2a2a22"` @ 0.7） | `.bak-20260920-{consistency,iconfont,menu}`、`.bak-20260921-menu` |
 | `extensions/omarchy-menu.jsonc` | 菜单用户层 override：`trigger.*` 屏蔽、`setup.input` 指 `niri/input.kdl`、screensaver 6 条 `when:"false"`、**2026-09-22 再屏蔽 6 条**（`style.unlock` / `install.webapp` / `install.preinstalls` / `update.channel` / `update.config.{plymouth,shell}`，逐条根因与验证见 §8 第 27 条）、**2026-11-20 屏蔽 `update.config.tmux`**（会盖本机 tmux 配置），并把 `update.config.hyprland` 改名 **Niri**、动作换成 `omarchy-niri-default reset`（见 `port-bin/omarchy-niri-default`：先 tar.gz 归档当前七份，两道确认 + 输入 `DEFAULT`；reset 后按当前主题重刷 `layout.kdl` 颜色）、**Update 菜单改造**（`update.omarchy` → "System"、新增 `update.aur` = `paru -Sua` 与 `update.plugins` = `omarchy plugin update`，2026-11-20 再加 `update.mise` = `omarchy-update mise`；2026-09-27 按 `docs/menu.md` 的 Entry schema 重写文案 = 名词短语 + 供搜索的 `description`，见 §8 第 28 条）、**再屏蔽 `update.password.drive`**（无 LUKS，同 §8 第 28 条体检）。⚠ 同一 id 别写两遍；**别写行内注释**（`stripJsonc` 只删整行注释） | `.bak-20260919-{prehide,prelearn}`、`.bak-20260920-prescreensaver`、`.bak-20260922-{menuhides,updatemenu,updaudit}`、`.bak-20261120` |
 | `niri-port/` | `niri.patch`（与仓库同 md5）、`Niri.qml`、`plugin-patches/*.patch`（3 个，机器独有，见 §6） | 各自的 `.bak-*` |
-| `plugins/`（7 个） | 自研：`jianlongliu.arch-logo`（**源码已进仓库 `plugins/jianlongliu.arch-logo/`**）、`jianlongliu.workspaces`（上游克隆 + `niri-port/plugin-patches/jianlongliu.workspaces.patch`）、`jianlongliu.split-lock`（**正本 `split-lock/`**）（**没有 `.git`**，`omarchy plugin update` 不碰）；第三方：`ronald.input-sources`、`meviusisback.ai-subs`、`jrmmhm.pocket`、`io.github.claudsondouglas.arcdock`（**本身就是上游 git 克隆**，本地魔改用 `git diff` 就地生成 patch）。**浮空 bar 不在这里**（2026-10-04 起）——它是 `$OMARCHY_PATH/shell/plugins/bar/` 里的 `omarchy.bar`，随 `niri.patch` 走 | `plugin-patches/*.patch` 反向 `git apply -R` |
+| `~/.config/omarchy/plugins/`（7 个） | 自研：`jianlongliu.arch-logo`（**源码已进仓库 `.config/omarchy/plugins/jianlongliu.arch-logo/`**）、`jianlongliu.workspaces`（上游克隆 + `niri-port/plugin-patches/jianlongliu.workspaces.patch`）、`jianlongliu.split-lock`（**正本 `split-lock/`**）（**没有 `.git`**，`omarchy plugin update` 不碰）；第三方：`ronald.input-sources`、`meviusisback.ai-subs`、`jrmmhm.pocket`、`io.github.claudsondouglas.arcdock`（**本身就是上游 git 克隆**，本地魔改用 `git diff` 就地生成 patch）。**浮空 bar 不在这里**（2026-10-04 起）——它是 `$OMARCHY_PATH/shell/plugins/bar/` 里的 `omarchy.bar`，随 `niri.patch` 走 | `plugin-patches/*.patch` 反向 `git apply -R` |
 | `hooks/` | 与仓库同（`post-update.d/10-niri-repatch` 的 `omarchy-restart-shell` 那 8 行 2026-09-20 已并回仓库，两侧 md5 `b077156959bc9cfb4c37941a4ffb3a5e` 一致） | 从仓库重拷 |
 
 ---
@@ -182,28 +182,28 @@
 
 - 文件：`config.kdl`（只留 include 与会话级设置）、`binds.kdl`、`layout.kdl`、`window-rules.kdl`、
   `effects.kdl`、`input.kdl`、`monitor.kdl`；每个都在备份根留了 `.bak-*`（改前必留）。
-  **2026-09-20 已收进仓库**：`niri-config/local/`（家目录参数化成 `/home/<user>`，说明见该目录 README）。
+  **2026-09-20 已收进仓库**：`.config/niri/`（家目录参数化成 `/home/<user>`，说明见该目录 README）。
   **2026-09-21 两处新改**：① `layout.kdl` 的 `layout { background-color }` —— 这就是**开机到壁纸画出来之间那一屏的底色**（niri 内建默认 `#404040` 深灰，配置里原本没人设过；实测用 `#FF00FF` 试色当场生效），现设成**当前壁纸的平均色**（`magick <bg> -resize 1x1!` 取，当时 `#BDBDBE`），开机那屏因此从"深灰洞"变成与壁纸亮部接近的平色；换壁纸后可跟着重取。② `config.kdl` 的 `cursor` 块加了 `hide-after-inactive-ms 1000`（原块已有 `hide-when-typing`、`Bibata-Modern-Amber` 20）：想让**开机那根箭头**自己消失——niri 没有"立刻藏"的接口，这是唯一的旋钮；副作用是平时停手 1s 箭头也没。备份 `config.kdl.bak-20260921-cursor`（`layout.kdl` 那份 `bgcolor` 备份已随后续改动清掉）。
 - **2026-09-23 两处（都在 `input.kdl`；备份 `.bak-20260923-inputtoggle`、`.bak-20260923-dwtp`）**：
   ① 文件**末尾**加两行 `include optional=true "input-toggle-touchpad.kdl"` / `…-touchscreen.kdl` —— 给 `hl.device`
   开关用（机制与实测见 `shims.md` §4；覆盖文件由 `~/bin/omarchy-toggle-input-device` 管理，常态**不该存在**，缺文件只有
   `optional include not found` WARN）。② `touchpad` 段里把 **`// dwtp` 的注释去掉**（`dwtp` = disable-when-trackpointing：
   用小红点时忽略触控板输入，防手够小红点蹭到板子；**只 `dwtp`**，`dwt` 仍关着——用户明确不需要）。
-  两处同样同步进仓库 `niri-config/local/input.kdl`，`scripts/kdl-sync.sh` 已核一致。
+  两处同样同步进仓库 `.config/niri/input.kdl`，`scripts/kdl-sync.sh` 已核一致。
 - **2026-09-24 一处（`binds.kdl`；改前快照 `.bak-20260924-herdr`）**：`Mod+Ctrl+Return` 从**裸调 `herdr`** 改成
   `spawn-sh "omarchy-launch-terminal herdr"`（顺带把 `ctrl` 规范成 `Ctrl`）。裸调在 niri 下必失败：herdr 是 TUI，
   而 bind 派生的子进程没有 tty（niri 自己 `fd0=/dev/null`、`fd1/2=journald socket`）⇒ `herdr: Not a tty (os error
   25)` 退出、键位静默失效；上游 `applications.lua` 的 `omarchy = "terminal-herdr"` 走的就是这层包装器。
-  已同步进仓库 `niri-config/local/binds.kdl`（`scripts/kdl-sync.sh` 七份全 ok），详见 `behavior.md` §8 第 35 条。
+  已同步进仓库 `.config/niri/binds.kdl`（`scripts/kdl-sync.sh` 七份全 ok），详见 `behavior.md` §8 第 35 条。
 - **2026-09-27 一处（`binds.kdl`；改前快照 `.bak-20260927`）**：`Mod+C/V/X` 从「niri 不占键、交给 ghostty
   自己绑 `super+c/v/x`」换成**上游同款形状**——niri 抓键 + 垫片注入（`spawn-sh "omarchy-universal-clipboard
   copy|paste|cut"`），`Mod+Shift+C { center-column; }` 保留。终端那一侧（`~/.config/ghostty/config`，镜像
-  `local-config/ghostty/config`）相应删掉 `super+c/v/x` 三条、只留 `control+insert`/`shift+insert`，**补
+  `.config/ghostty/config`）相应删掉 `super+c/v/x` 三条、只留 `control+insert`/`shift+insert`，**补
   `super+ctrl+insert`/`super+shift+insert` 两个变体**（物理按住的 SUPER 会并进注入的和弦，客户端实收
   Super+Ctrl+Insert）；`app-notifications` 仍是 `no-clipboard-copy,no-config-reload`（复制反馈改由垫片弹
   OSD 卡片，ghostty 自己的 libnotify 通知在本机不显示）。备份
   `~/.local/state/backups/.config/ghostty/config.bak-20260927`（键位）、`…config.bak-20260927-notify`（通知）。
-  已同步进仓库 `niri-config/local/binds.kdl`（`scripts/kdl-sync.sh` 核过），详见 `docs/behavior.md` §8 第 42 条
+  已同步进仓库 `.config/niri/binds.kdl`（`scripts/kdl-sync.sh` 核过），详见 `docs/behavior.md` §8 第 42 条
   （机制与硬约束在 `docs/shims.md`「通用剪贴板垫片」）。
 - **壁纸从会话第一帧就在（2026-09-21 晚，本机新装的包）**：`swaybg`（**extra 仓库 `pacman -S swaybg`，1.2.2-1，非 omarchy 自带**）由 `config.kdl` 的 `spawn-at-startup "swaybg" "-i" "/home/<user>/.local/state/omarchy/current/background" "-m" "fill"` 拉起（走 omarchy 的"当前壁纸"软链 ⇒ 换壁纸自动跟）。
   动机：Quickshell 的 `omarchy.background` 要 ~1.4s 才画出壁纸，这段只有一屏底色（见 `docs/lock.md` §11.27 的"② 可打的部分"）。
@@ -256,7 +256,7 @@
     命令面：`set-runtime <tier>` 只切本次、`set-boot <tier> [--dry-run]` 只写文件（`--dry-run` 先看 diff）、
     `status|list|current|boot` 读；面板自己另开了一个 IPC 方法
     `omarchy-shell omarchy.monitor resolution <tier>`（与上游 `brightness <percent>` 同构，给脚本/菜单用）。
-    `set` 同时**跟随仓库镜像** `niri-config/local/monitor.kdl`（只在镜像原本与旧文件逐字节一致时才写，
+    `set` 同时**跟随仓库镜像** `.config/niri/monitor.kdl`（只在镜像原本与旧文件逐字节一致时才写，
     手改过的镜像只提示、不覆盖），`scripts/kdl-sync.sh` 仍守这条一致性。
     等价的手工口径：`niri msg output eDP-1 modeline <上面那串>`，再
     `niri msg output eDP-1 scale <对应值>`；回原生档用 `niri msg output eDP-1 mode "3840x2400@60.000"`。
@@ -278,7 +278,7 @@
 - **2026-11-25（VNC 客户端窗口规则，已同步进仓库）**：`window-rules.kdl` 给 Ventox
   （`dev.ventox.Ventox`）和 RealVNC（`rvncconnect`）加 `opacity 0.85` + `background-effect
   { xray false; blur true }`——两者原生 Wayland 画不透明表面，靠 `opacity` 让 live blur 透出，
-  和微信/QQ 同款。已同步到 `niri-config/local/window-rules.kdl`，`scripts/kdl-sync.sh` 通过。
+  和微信/QQ 同款。已同步到 `.config/niri/window-rules.kdl`，`scripts/kdl-sync.sh` 通过。
 - **2026-11-08 试调（TrackPoint，单机，不进仓库）**：`input.kdl` 的 `trackpoint` 块加
   `accel-speed 0.6`——这台 ThinkPad 的 trackpoint 在 Linux 下手感/漂移问题明显。仓库版故意不带；
   `scripts/kdl-sync.sh` 只从机器侧剔掉那两行再对账，仓库侧仍逐字节比。
@@ -347,8 +347,8 @@
 |---|---|---|
 | `omarchy-crash-watch.service` | 本机版：`ExecStart` 指 `~/.local/share/omarchy/bin/omarchy-crash-watch`，并显式给 `PATH`/`OMARCHY_PATH`（用户管理器环境里没有这两样） | ✅ `default/systemd/user/`（模板指 `/usr/bin/…`，本机包不存在） |
 | `omarchy-picker-warmup.service` | `PICKER_WARMUP_DELAY=45` + `ExecStartPre=/bin/sleep`；`toggles/picker-warmup-off` 存在即跳过 | ✅ `default/systemd/user/`（`%h` 模板，2026-09-20 收进；`install.sh` 第 4 步装并链接） |
-| `omarchy-sleep-lock.service` | **本机版**：上游那两条 `ConditionEnvironment=` 全删 —— ① `OMARCHY_PATH` 那条读的是**用户管理器**环境、**看不见单元自己的 `Environment=`**（2026-09-21 探针实证），本机又没 UWSM 去 import 它；② 另一条 `WAYLAND_DISPLAY` 看着满足，但**条件是单元被拉起那刻评估的，而单元由 `graphical-session.target` 拉起、那会儿会话还没把环境发布进用户管理器**（2026-09-21 重启实证：20:10:17 被跳过、20:10:18 niri 才起来）⇒ 抑制剂挂不上、合盖不锁。本机版显式给 `OMARCHY_PATH`/`PATH`（`omarchy-system-sleep-lock` 里是裸 `omarchy-shell`），`ExecStart` 指包装器 `%h/bin/omarchy-sleep-lock-start`（`port-bin/omarchy-sleep-lock-start`：有界等会话环境发布 → 采纳 `WAYLAND_DISPLAY`/`XDG_RUNTIME_DIR`/`NIRI_SOCKET` 等 → `exec` 上游 monitor）。**合盖/挂起锁屏就靠它**，见 `lock.md` §11.28 | ✅ `local-config/systemd/user/` + `port-bin/`（2026-09-21 收进） |
-| `materal-recolor.{path,service}` | **是本移植的一部分**（不是无关物件）：`.path` 盯 Omarchy 壁纸文件，一变就拉起 oneshot `.service` 跑 `%h/bin/materal-update`（`port-bin/` 里的 matugen 包装，机制见主文档 §8.10）。上游没有、也没有包认领 | ✅ `local-config/systemd/user/`（2026-09-20 收进；装法 `systemctl --user enable --now materal-recolor.path`） |
+| `omarchy-sleep-lock.service` | **本机版**：上游那两条 `ConditionEnvironment=` 全删 —— ① `OMARCHY_PATH` 那条读的是**用户管理器**环境、**看不见单元自己的 `Environment=`**（2026-09-21 探针实证），本机又没 UWSM 去 import 它；② 另一条 `WAYLAND_DISPLAY` 看着满足，但**条件是单元被拉起那刻评估的，而单元由 `graphical-session.target` 拉起、那会儿会话还没把环境发布进用户管理器**（2026-09-21 重启实证：20:10:17 被跳过、20:10:18 niri 才起来）⇒ 抑制剂挂不上、合盖不锁。本机版显式给 `OMARCHY_PATH`/`PATH`（`omarchy-system-sleep-lock` 里是裸 `omarchy-shell`），`ExecStart` 指包装器 `%h/bin/omarchy-sleep-lock-start`（`port-bin/omarchy-sleep-lock-start`：有界等会话环境发布 → 采纳 `WAYLAND_DISPLAY`/`XDG_RUNTIME_DIR`/`NIRI_SOCKET` 等 → `exec` 上游 monitor）。**合盖/挂起锁屏就靠它**，见 `lock.md` §11.28 | ✅ `.config/systemd/user/` + `port-bin/`（2026-09-21 收进） |
+| `materal-recolor.{path,service}` | **是本移植的一部分**（不是无关物件）：`.path` 盯 Omarchy 壁纸文件，一变就拉起 oneshot `.service` 跑 `%h/bin/materal-update`（`port-bin/` 里的 matugen 包装，机制见主文档 §8.10）。上游没有、也没有包认领 | ✅ `.config/systemd/user/`（2026-09-20 收进；装法 `systemctl --user enable --now materal-recolor.path`） |
 | `omarchy-clamshell-watch.service` | **本移植的一部分**（2026-09-24）：常驻轮询盖子状态，只在合盖时才查 `niri msg outputs`，变了就调上游 `omarchy-hyprland-monitor-clamshell`。上游那个 watcher 由 `default/hypr/autostart.lua` 拉起，而那棵 layer-2 树在本移植里整体 no-op ⇒ 不装单元它永不运行。与 sleep-lock 同款：显式给 `PATH`/`OMARCHY_PATH`（用户管理器环境里没有），**但没有**那两条 `ConditionEnvironment=`（本机过不去；这个单元不需要会话环境：socket 自己找、通知走 DBus），`ConditionPathExists=!…/toggles/clamshell-watch-off` 当开关 | ✅ `default/systemd/user/`（`%h` 模板 + `install.sh` 装 + 软链进 `graphical-session.target.wants/`，2026-09-24 收进）|
 | `wechat-clipboard-sync`、`wl-clip-persist`、`wl-gammarelay`、`xsettingsd` | 与本移植无关（第一个是私人物件，后三个是通用 Wayland 守护进程；四者都无包认领），仅共存。**`wechat-clipboard-sync` 2026-09-21 修过脚本里的 flock 写法**（同步链真的死了，详见 §8 缺口第 13 项）、**并补上 X11→Wayland 反向同步**；它是 `Type=oneshot`+`RemainAfterExit=yes` 而 `ExecStart` 永不退出 ⇒ 永远停在 `activating`、**`systemctl restart` 会挂住**（要 `stop` 再 `start --no-block`） | — |
 
@@ -403,8 +403,8 @@ cp /tmp/niri.patch ~/.config/omarchy/niri-port/niri.patch              # 重放�
    说明怎么 `git diff` 生成、怎么 `git apply` 重放；**2026-10-04 起 3 个** —— bar 那条已退役，浮空 bar 的改动
    并进 `niri.patch`，见 `docs/plugins.md` §5.4）；机器上这些 patch 的 `.bak-*` 是历史，仍只在本地（备份根里）。
 4. ~~`~/.config/omarchy/{shell.json,shell.toml,extensions/omarchy-menu.jsonc}` 的实际取值~~
-   **已收进仓库（2026-09-21）**：`local-config/omarchy/{shell.json,shell.toml,extensions/omarchy-menu.jsonc}`
-   （照 `local-config/` 的样子逐字节镜像，`local-files-sync.sh` 自动认，已验 rc=0）。三份复扫过
+   **已收进仓库（2026-09-21）**：`.config/omarchy/{shell.json,shell.toml,extensions/omarchy-menu.jsonc}`
+   （照 `.config/` 的样子逐字节镜像，`local-files-sync.sh` 自动认，已验 rc=0）。三份复扫过
    **不含任何密钥**（无 token / 无 `.hermes`/`.env` 引用 / 无邮箱、URL 凭据），路径零字面量
    （`omarchy-menu.jsonc` 里那处走的是 `$HOME`），出现的 `jianlongliu.*` 只是插件 id。
    ⚠ **换机注意**：这份 `shell.json` 钉的是本机的 bar 偏好 —— `bar.id = omarchy.bar`（浮空本体，随
@@ -417,16 +417,16 @@ cp /tmp/niri.patch ~/.config/omarchy/niri-port/niri.patch              # 重放�
 6. `/etc/pam.d/omarchy-lock-face`、`/etc/greetd/*` 是 `split-*/install.sh` 装的（脚本在仓库），
    但**已装好的机器状态**没有版本记录。
 7. ~~本机 niri 配置（`~/.config/niri/` 七份 kdl，约 910 行）~~ **已收进仓库（2026-09-20）**：
-   `niri-config/local/`（家目录参数化为 `/home/<user>`，`monitor.kdl` 的 modeline 标了「本机面板专属」）。
+   `.config/niri/`（家目录参数化为 `/home/<user>`，`monitor.kdl` 的 modeline 标了「本机面板专属」）。
    此前仓库只有 `niri-config/omarchy.kdl.template`，而本机**没用**那条路 —— 别人照仓库装会缺合成器侧一整块。
-8. ~~本机 ghostty 配置~~ **已收进仓库（2026-09-20）**：`local-config/ghostty/config`。
+8. ~~本机 ghostty 配置~~ **已收进仓库（2026-09-20）**：`.config/ghostty/config`。
    此前仓库里的 `config/ghostty/config` 是**上游默认**（与
    `~/.local/share/omarchy/config/ghostty/config` 逐字节相同），于是**磨砂五处里"ghostty"那一处整个缺失** ——
    别人照仓库装得到的是"有窗口装饰、无磨砂"，正是本移植当初修掉的症状。
    配色**不随仓库带私有主题文件**：本机原先是 DMS 时代遗留的 `theme = dankcolors`（那份 454 B 静态文件仓库与
    上游都搜不到生成器），2026-09-20 已改回上游写法 `config-file = ?"~/.local/state/omarchy/current/theme/ghostty.conf"`
    —— 换主题即换配色，机器上那份 `~/.config/ghostty/themes/dankcolors` 已无引用、仅存于本机。
-9. ~~自研插件 `jianlongliu.arch-logo` 的源码~~ **已收进仓库（2026-09-20）**：`plugins/jianlongliu.arch-logo/`
+9. ~~自研插件 `jianlongliu.arch-logo` 的源码~~ **已收进仓库（2026-09-20）**：`.config/omarchy/plugins/jianlongliu.arch-logo/`
    （3 个文件，12 K）。它 manifest 里**没有 `clonedFrom`**，不是上游克隆，所以没有 patch 可以复现 ——
    此前仓库里只在文档里提过它。（`jianlongliu.workspaces` 有 `omarchy.clonedFrom`，靠
    `plugin-patches/jianlongliu.workspaces.patch` 可复现，不需要额外收。）
@@ -434,7 +434,7 @@ cp /tmp/niri.patch ~/.config/omarchy/niri-port/niri.patch              # 重放�
     此前 `/etc/pam.d/{omarchy-lock-face,greetd}` 都点名 `pam_exec.so /usr/local/bin/ir-light`，而
     `split-lock/face-pam.sh` 只是**检查它在不在**、不装它 —— 别人照仓库装完，暗光下人脸认不出来
     （`optional`，所以不会把人锁在外面）。硬件专属，改法见 §5。
-11. ~~`materal-recolor.{path,service}`~~ **已收进仓库（2026-09-20）**：`local-config/systemd/user/`
+11. ~~`materal-recolor.{path,service}`~~ **已收进仓库（2026-09-20）**：`.config/systemd/user/`
     （此前 §6 把它误判成"与本移植无关"，其实它跑的就是 `port-bin/materal-update`）。
 12. `~/.config/omarchy/{backgrounds,themes}`（壁纸与个人主题，3.3 M）、`~/.config/{Code,Discord,starship.toml,…}`
     —— **不打算收**：个人素材与私人偏好，与本移植无关。
@@ -462,7 +462,7 @@ cp /tmp/niri.patch ~/.config/omarchy/niri-port/niri.patch              # 重放�
     - `~/.config/.niri-dms-retired-20260919/`（15 个文件）：**DMS 时代的 niri 配置存档**
       （`config.kdl` + `user.kdl` + `dms/*.kdl` 九个 + `gtk-4.0-stale/` 两份，8 月那批），2026-09-19 移植接管时
       整个退役、留作回滚点。**本文档此前从没记过它**（所以清 `ls` 时才像新发现一样冒出来）。
-14. ~~`~/.config/fastfetch/config.jsonc`~~ **已收进仓库（2026-09-22）**：`local-config/fastfetch/config.jsonc`。
+14. ~~`~/.config/fastfetch/config.jsonc`~~ **已收进仓库（2026-09-22）**：`.config/fastfetch/config.jsonc`。
     上游的 Fastfetch **展示**配置是仓库里的 `etc/fastfetch/config.jsonc`（file-layout 表里映射到
     `/etc/fastfetch/config.jsonc`，随 `omarchy-settings` 包走；`$OMARCHY_PATH` 的 checkout 里也有一份，
     与仓库逐字节相同，md5 `2b2ce12a…`）。本机这份是它的**用户级覆盖**：逐字节照抄、**只改 logo 段** ——
@@ -493,7 +493,7 @@ cp /tmp/niri.patch ~/.config/omarchy/niri-port/niri.patch              # 重放�
       中文回退冲掉的 —— 中文掉到 **MS Gothic**（日文字形）、Nerd Font 图标也没了回退。⚠ 同一个坑对
       `omarchy font set` 换任何字体都成立。
     - **自定义规则住 `~/.config/fontconfig/conf.d/60-cjk-fallback.conf`**（**已收进仓库
-      `local-config/fontconfig/conf.d/`**，`local-files-sync.sh` 核过逐字节一致）：sans-serif / SF Pro /
+      `.config/fontconfig/conf.d/`**，`local-files-sync.sh` 核过逐字节一致）：sans-serif / SF Pro /
       Adwaita Sans → `SF Pro, PingFang SC, Noto Sans CJK SC`；`lang=zh` append 苹方；monospace
       `assign` 回退链 = `SFMono Nerd Font, Noto Sans Mono CJK SC`（首个等宽族仍由 fonts.conf 决定）。
       **实测 xdg 的 conf.d 在 `fonts.conf` 之后加载** ⇒ 菜单里选的字体照样排第一，两边不打架。
@@ -747,7 +747,7 @@ pkexec pacman -S --needed omarchy-speedtest   # 2.75 MiB → /usr/lib/omarchy/sp
 | clamshell 触发器 | `touch ~/.local/state/omarchy/toggles/clamshell-watch-off`（脚本下一 tick 干净退出、单元转 inactive；恢复＝删 flag + `systemctl --user start omarchy-clamshell-watch.service`，或下次登录跳过。也可直接 `systemctl --user disable --now omarchy-clamshell-watch.service`）；内屏被留住就 `rm ~/.config/niri/output-toggle-off.kdl && niri msg action load-config-file`。**"合盖不挂起"那半 2026-11-19 已改配置** —— `/etc/systemd/logind.conf.d/lid-suspend.conf` 的 `HandleLidSwitchDocked` 已改为 `ignore`（另两档仍 `suspend`）；本机无外屏，真行为未验|
 | 插件本地魔改 | 在该插件目录 `git apply -R ~/.config/omarchy/niri-port/plugin-patches/<id>.patch` |
 | fastfetch 配置改坏 | `cp ~/.local/state/backups/.config/fastfetch/config.jsonc.bak-20260922 ~/.config/fastfetch/config.jsonc`（改前那份，`XeroArch` 简版；想回到"绿 logo"的中间版用 `…bak-20260923-greenlogo`；想回上游展示配置就直接 `cp $OMARCHY_PATH/etc/fastfetch/config.jsonc` 过来，但那条 `color: green` 会把 Arch 染绿） |
-| 字体/中文回退改坏 | `rm ~/.config/fontconfig/conf.d/60-cjk-fallback.conf`（回系统默认：中文会落到 MS Gothic、图标无回退）；`fonts.conf` 本身由菜单管，`menu → style → font` 重选一次即重建；仓库副本 `local-config/fontconfig/conf.d/` 可拷回来（见 §8 缺口第 15 项） |
+| 字体/中文回退改坏 | `rm ~/.config/fontconfig/conf.d/60-cjk-fallback.conf`（回系统默认：中文会落到 MS Gothic、图标无回退）；`fonts.conf` 本身由菜单管，`menu → style → font` 重选一次即重建；仓库副本 `.config/fontconfig/conf.d/` 可拷回来（见 §8 缺口第 15 项） |
 | 品牌图标字体（菜单里的 AI logo） | `rm ~/.local/share/fonts/omarchy/omarchy.ttf && fc-cache -f && omarchy-restart-shell`（回到豆腐块，别的照常；见 §8 缺口第 17 项） |
 | 壳监督进程防双开补丁 | `cp ~/.local/state/backups/.local/share/omarchy/bin/omarchy-launch-shell.bak-20260930 ~/.local/share/omarchy/bin/omarchy-launch-shell`（测试件同理 `…/test/shell.d/launch-shell-test.sh.bak-20260930`；撤掉后引擎 SEGV 又可能双开抢锁＝红屏，链路见 `lock.md` §11.30，见 §8 缺口第 18 项） |
 | CLI `omarchy update` 走垫片（含系统包更新流程） | 只撤垫片：`cp ~/.local/state/backups/bin/omarchy-update.bak-20260930 ~/bin/omarchy-update`。**连委派一起撤**：同样还原 `cp ~/.local/state/backups/.local/share/omarchy/bin/omarchy-update.bak-20260930 ~/.local/share/omarchy/bin/omarchy-update`，并把 `bin/omarchy-update` 从 `niri.patch` 路径表删掉后按 §7 限路径重生成（否则下次 repatch 会把委派再打回来；见 §8 缺口第 19 项） |

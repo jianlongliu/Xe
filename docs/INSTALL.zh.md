@@ -65,7 +65,7 @@ for f in "$REPO"/port-bin/*; do [[ -f $f ]] || continue; install -m 0755 "$f" ~/
 
 两条路，**不等价**：
 
-- **`niri-config/local/*.kdl`** —— 本机**实际在用**的配置：七份文件、约 910 行
+- **`.config/niri/*.kdl`** —— 本机**实际在用**的配置：七份文件、约 910 行
   （`config` + `input/monitor/layout/window-rules/effects/binds`），含磨砂全栈、圆角、gaps、
   窗口规则、去重后的整套按键。先读 `niri-config/README.md`，拷到 `~/.config/niri/`，
   把 `/home/<user>` 换成自己家目录、按自己显示器改 `monitor.kdl`。
@@ -125,25 +125,25 @@ mkdir -p ~/.config/omarchy
 cp "$REPO/niri-config/shell.json" ~/.config/omarchy/shell.json
 ```
 
-**4b. 本机 `~/.config` 覆盖层（`local-config/`）** —— 上游默认树之外、上游不给的那几份，漏掉就会
+**4b. 本机 `~/.config` 覆盖层（`.config/`）** —— 上游默认树之外、上游不给的那几份，漏掉就会
 "有窗口装饰、无磨砂"：
 
 ```sh
 mkdir -p ~/.config/ghostty
-cp "$REPO/local-config/ghostty/config" ~/.config/ghostty/config      # 先备份你自己的
+cp "$REPO/.config/ghostty/config" ~/.config/ghostty/config      # 先备份你自己的
 mkdir -p ~/.config/systemd/user
-cp "$REPO/local-config/systemd/user/materal-recolor."* ~/.config/systemd/user/
+cp "$REPO/.config/systemd/user/materal-recolor."* ~/.config/systemd/user/
 systemctl --user enable --now materal-recolor.path                   # 需要 ~/bin/materal-update 在位
 ghostty +validate-config                                             # 无输出即通过
 
 mkdir -p ~/.config/omarchy
-cp "$REPO/local-config/omarchy/shell.toml" ~/.config/omarchy/        # 字号 + 磨砂透明度
-cp "$REPO/local-config/omarchy/shell.json" ~/.config/omarchy/        # bar 布局、disabledPlugins
-cp -r "$REPO/local-config/omarchy/extensions" ~/.config/omarchy/     # 菜单覆盖
+cp "$REPO/.config/omarchy/shell.toml" ~/.config/omarchy/        # 字号 + 磨砂透明度
+cp "$REPO/.config/omarchy/shell.json" ~/.config/omarchy/        # bar 布局、disabledPlugins
+cp -r "$REPO/.config/omarchy/extensions" ~/.config/omarchy/     # 菜单覆盖
 # 随壁纸动态取色的主题。materal-update 读它的 matugen.toml，每次换壁纸重写 colors.toml；
 # 仓库里那份 colors.toml 只是入库时的快照。backgrounds/*.webp 由上游 backgrounds.default/*.png 压出。
 mkdir -p ~/.config/omarchy/themes
-cp -r "$REPO/local-config/omarchy/themes/tonal-spot" ~/.config/omarchy/themes/
+cp -r "$REPO/.config/omarchy/themes/tonal-spot" ~/.config/omarchy/themes/
 ~/bin/materal-update tonal-spot --force                              # 按当前壁纸重新推导
 ```
 
@@ -151,7 +151,7 @@ cp -r "$REPO/local-config/omarchy/themes/tonal-spot" ~/.config/omarchy/themes/
 **`background-blur-radius = 0`** —— niri 不实现 KDE blur 协议，磨砂要交给 niri 的 `background-effect`）；
 配色走 Omarchy 主题（`config-file = ?"~/.local/state/omarchy/current/theme/ghostty.conf"`，上游写法，
 `?` 表示文件不在也不报错），不需要任何私有主题文件。字体/键位是个人口味，按需改。
-细节见 `local-config/README.md`。
+细节见 `.config/README.md`。
 
 ---
 
@@ -167,7 +167,7 @@ install -m 0755 "$REPO"/hooks/theme-set.d/*    ~/.config/omarchy/hooks/theme-set
 `theme-set.d/10-niri-border` 在每次切换 style 时写入 focus-ring 颜色；
 `theme-set.d/20-materal` 用 Omarchy 当前选中的壁纸重新推导"带 `matugen.toml` 的主题"的配色（需要
 `matugen`；没有该文件的主题不受影响）。另外那对"换壁纸也重新取色"的 systemd 单元
-（`materal-recolor.{path,service}`）装法见上面第 4b 步（仓库 `local-config/systemd/user/`）。
+（`materal-recolor.{path,service}`）装法见上面第 4b 步（仓库 `.config/systemd/user/`）。
 
 ---
 

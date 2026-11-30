@@ -28,7 +28,7 @@
     **回退**：`~/.local/state/backups/.local/share/omarchy/shell/plugins/bar/Bar.qml.bak-20261005-flatfix`（加高光前）、`…/.config/omarchy/shell.toml.bak-20261005-flatfix`（alpha 改动前）、边框那半 `…/.config/niri/layout.kdl.bak-niri-theme`（脚本自动备份；**现值本来就是两带**，或直接不带 `--single-band` 跑一次 `omarchy-niri-apply-theme`）；`niri.patch` 同日重导出 ⇒ **33 文件 / 106 hunk / 3098 行、md5 `f6ef5a467795e2bd6f1ccf14161b185e`**（`Bar.qml` 的顶边高光 10 行，hunk 数不变），仓库与覆盖层两份同值。
     **本轮没做的一条（下一步）**：**影子改宽更淡**（bar `softness 30→55`、`color "#00000080"→"#0000005b"`；窗口 `softness 55`、`"#00000040"→"#0000002b"`）。理由见上：现在 ~20 逻辑像素归零 = 描边感。**必须同时重标定 menu / 弹层那 12 条环带的 alpha**（它们现在是照 bar 的旧剖面标的，单独放宽 bar 会立刻变成"比 bar 还重"，就是第 45 条那个坑）。
     **2026-11-27 更正**：bar 的 niri `shadow` 与 `geometry-corner-radius` 已移除——浮栏 surface 按 `thickness + floatGap` 撑开后，重投影在条带外留一圈背景带；顶边高光/底边暗线仍在。见 `docs/upstream.md` §8.28。
-    **同日用户自己改的东西（记录，不是本轮的）**：显示从 `3200x2000@2.0` 换成 **`2880x1800@1.8`**（`niri-config/local/monitor.kdl`，逻辑尺寸仍 1600x1000）—— 量任何东西前先确认 mode/scale。
+    **同日用户自己改的东西（记录，不是本轮的）**：显示从 `3200x2000@2.0` 换成 **`2880x1800@1.8`**（`.config/niri/monitor.kdl`，逻辑尺寸仍 1600x1000）—— 量任何东西前先确认 mode/scale。
     **用户反馈（如实记）**：改完他说"**没啥感觉**，好像窗口双层边框" ⇒ 本轮的 ①② 是"量得到、看不出"的量级（+23.8 的一条 1px 线、+7.6 的面），真正被眼睛抓到的只有 ③ 那条双边框。
 - 47. **上游 FF 后（`60663faf` → `bc220e70`）的三处视觉回归：bar 与窗口的缝、menu 没了霜化、menu 边框闪烁（2026-10-28）**：三个都是"上游结构变了、我们那套 niri 适配没跟过去"，不是 Qt 版本问题。
     **① bar 与窗口之间多出一圈桌面（用户：「bar和window窗口缝隙不正常」）**。`shell/plugins/bar/Bar.qml` 的 `exclusiveZone` 只留了 `thickness`（条带厚度），但浮空条本身还要从屏幕边再内缩 `floatGap`（本机 `shell.json` 的 `bar.floatGap = 8`）⇒ 预留区止于 34px，条带底边却在 42px；niri 又把 `layout.kdl` 的 `gaps 8` 算在预留区**之外** ⇒ 中间是一圈 8px 的死桌面，看着比别的窗缝宽一倍。修法：`exclusiveZone: thickness + root.floatGap`。**验证**：修前窗口右上方能扫到一段纯壁纸带，修后窗口顶边与条带底边的间距**等于**同一窗口左右两侧的 `gaps`。
@@ -356,7 +356,7 @@ quickshell：`pkill -x quickshell && niri msg action spawn -- quickshell -n -p $
       `org.omarchy.float-tui` 都带磨砂块、**独缺 `org.omarchy.about`** ⇒ 半透明底裸奔，看着就是"没 blur"。
       ② 它的浮动与尺寸在上游 `default/hypr/apps/system.lua`（float + center + 920×480）；niri 不写规则就是**一个 tile**，
       30 行 × 102 列的 TUI 挤进 624px 宽的列里。
-    - **落点**：`~/.config/niri/window-rules.kdl` + 仓库 `niri-config/local/window-rules.kdl` 末尾新增
+    - **落点**：`~/.config/niri/window-rules.kdl` + 仓库 `.config/niri/window-rules.kdl` 末尾新增
       `match app-id=r#"^org\.omarchy\.about$"#`：`open-floating true` + `default-column-width { fixed 920; }` +
       `default-window-height { fixed 540; }` + `draw-border-with-background false` + `background-effect { xray false; blur true }`。
       app-id 来自 `omarchy-launch-about` 自带的 `omarchy-launch-or-focus-tui --app-id=org.omarchy.about` —— 跟
@@ -391,7 +391,7 @@ quickshell：`pkill -x quickshell && niri msg action spawn -- quickshell -n -p $
       并给 `org.gnome.Nautilus` 那条**单独定 0.72**（它本来靠"Ghostty/Nautilus 共用规则"拿 0.85）。
       **niri 里后写的规则覆盖先写的**（同一条窗口上先 0.85、后写 0.0 / 1.0，两头都实测生效）。
       回退：`~/.local/state/backups/.config/niri/window-rules.kdl.bak-20260925-141801-pretuiopacity`；
-      仓库副本 `niri-config/local/window-rules.kdl` 已同步（`scripts/kdl-sync.sh` 七份全 ok）。
+      仓库副本 `.config/niri/window-rules.kdl` 已同步（`scripts/kdl-sync.sh` 七份全 ok）。
     - **效果只有 2–3/255**（同会话同坐标 A/B）：无 `opacity` 行（eff 0.85）`(37,39,45)` → 加 `opacity 0.85`
       （eff 0.72）`(37,40,48)`；把 float-tui 压到 eff 0.42 / 0.26 也只到 `(38,43,55)` / `(39,45,58)`
       ⇒ **对浮动窗口压 alpha 基本无感**（底下是终端）。判断"太黑"别拿跨会话数字比：背后窗口内容一变，读数就变。
@@ -413,7 +413,7 @@ quickshell：`pkill -x quickshell && niri msg action spawn -- quickshell -n -p $
     - 量法（复现用）：`grim` 全屏（物理 = 逻辑 × 1.6）→ PIL 裁 24×24 逻辑像素取**中位色**。**窗外叠着别的窗口会毁掉读数**
       —— 第一轮我把同位置叠着的 nautilus 当成"壁纸背景"，整组数全错（同会话 A/B 才能救回来）。
 
-**2026-11-16 增补**：窗口级磨砂再加四组（五个 app，`niri-config/local/window-rules.kdl`）——Xournal++ `0.92`、disktree `0.85`、RevPDF + Papers `0.92`、Flux（`app-id=org.quickshell` + `title="^Flux$"`）`0.85`。规则同 §8 第 27 条：不透明 app 必须带 `opacity` 才看得见 `background-effect`；文档/笔记页用 0.92 保可读，工具窗用 0.85。Flux 另加 `port-bin/omarchy-launch-shell` 去掉 Qt CSD 白标题栏（见 `docs/shims.md`）。
+**2026-11-16 增补**：窗口级磨砂再加四组（五个 app，`.config/niri/window-rules.kdl`）——Xournal++ `0.92`、disktree `0.85`、RevPDF + Papers `0.92`、Flux（`app-id=org.quickshell` + `title="^Flux$"`）`0.85`。规则同 §8 第 27 条：不透明 app 必须带 `opacity` 才看得见 `background-effect`；文档/笔记页用 0.92 保可读，工具窗用 0.85。Flux 另加 `port-bin/omarchy-launch-shell` 去掉 Qt CSD 白标题栏（见 `docs/shims.md`）。
 
 ---
 
@@ -625,7 +625,7 @@ tonal-spot 方案），**下放**到本机、不是照抄那台机器。全部�
 | 钩子 | `~/.config/omarchy/hooks/theme-set.d/20-materal` | 换 theme 后重新取色 |
 | 单元 | `~/.config/systemd/user/materal-recolor.{path,service}` | 盯壁纸文件，换壁纸自动重取色 |
 | 仓库副本 | `port-bin/materal-update`、`hooks/theme-set.d/20-materal` | 随 INSTALL 第 2/5 步安装 |
-| 仓库副本（2026-11-06 补齐） | `local-config/omarchy/themes/tonal-spot/`、`local-config/systemd/user/materal-recolor.{path,service}` | 主题本体此前**只在本文档里被描述、实体一直没进版本库**，2026-11-06 补收（`matugen.toml` + `colors.toml` 快照 + 三份模板 + 生成好的 `backgrounds/*.webp`，1.1M；源 PNG 不收）。那对 systemd 单元同批收进，实际部署仍由 INSTALL 手工 `cp` + `systemctl --user enable --now materal-recolor.path` |
+| 仓库副本（2026-11-06 补齐） | `.config/omarchy/themes/tonal-spot/`、`.config/systemd/user/materal-recolor.{path,service}` | 主题本体此前**只在本文档里被描述、实体一直没进版本库**，2026-11-06 补收（`matugen.toml` + `colors.toml` 快照 + 三份模板 + 生成好的 `backgrounds/*.webp`，1.1M；源 PNG 不收）。那对 systemd 单元同批收进，实际部署仍由 INSTALL 手工 `cp` + `systemctl --user enable --now materal-recolor.path` |
 
 - 主题的 `backgrounds/` 是我们用 `magick … -quality 90` 从上游 `backgrounds.default/*.png` 生成的
   `.webp`（上游只发 `.default` 变体，不生成则主题没有可用壁纸）。
@@ -828,7 +828,7 @@ niri 只在 overview 内合成 `place-within-backdrop` 的图层，所以桌面*
    窗口**背后**的实心矩形，半透明窗口会把它透出来，且**只有聚焦窗口有焦点环** → 只有选中窗口
    "诡异"。`draw-border-with-background false` 让焦点环画在窗口周围解决。ghostty
    `background-opacity = 0.85` 提供半透明载体。
-   **这一处对应的文件 2026-09-20 才进仓库**：`local-config/ghostty/config`（配色走上游那条
+   **这一处对应的文件 2026-09-20 才进仓库**：`.config/ghostty/config`（配色走上游那条
    `config-file = ?"~/.local/state/omarchy/current/theme/ghostty.conf"`，跟随 Omarchy 主题）。
    此前仓库 `config/ghostty/config` 是上游默认，
    于是"磨砂五处"里 ghostty 这处整个缺失 —— 别人照旧仓库装只会得到"有装饰、无磨砂"。

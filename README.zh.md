@@ -19,7 +19,9 @@ Arch + niri 登录会话、并且**已经装好 Omarchy**（或者你会先装 O
   `omarchy-picker-warmup`、`omarchy-display-text-size`）。
 - `default/systemd/user/` — 随移植分发的用户单元（选择器预热）。
 - `niri-port/` — 幂等的覆盖层 patch（`niri.patch` + `Niri.qml`），能在 `omarchy update` 之后存续。
-- `niri-config/local/` — **本机在用的 niri 配置**（七份 kdl：`config` + `input/monitor/layout/window-rules/effects/binds`，家目录参数化为 `/home/<user>`，见该目录 README）。
+- `.config/` — 本机 `~/.config` 镜像：本机在用的 niri 配置（`niri/*.kdl` 七份，家目录参数化为
+  `/home/<user>`），加上 ghostty、omarchy（shell.json/toml、extensions、themes、plugins）、systemd、
+  fastfetch、fontconfig；说明见该目录 README。
 - `niri-config/omarchy.kdl.template` + `shell.json` — 另一条路的一体式接线（本机**没用**它）。
 - `hooks/` — Omarchy update/theme 钩子，负责重放移植覆盖层。
 - `install.sh` — 可选的一套便捷包装脚本。**不是推荐的路径**：手动步骤在 `docs/INSTALL.zh.md`，应按它逐条来做。
@@ -66,17 +68,15 @@ onarchi/
 │                     install.sh 会把这些拷进 ~/bin（PATH 最前、挺过 `omarchy update`）
 ├── niri-port/    <- 覆盖层：niri.patch + Niri.qml（每次更新后重放）
 │                     + plugin-patches/（第三方 bar 插件的本地魔改补丁，只能手工重放）
-├── niri-config/  <- local/*.kdl（本机在用的 niri 配置）+ omarchy.kdl.template（另一条路）
-│                     + shell.json 示例（Omarchy 配置层1）
-├── local-config/ <- 本机 ~/.config 覆盖层：ghostty（关装饰 + 半透明 + 关自带模糊）
-│                     + materal-recolor 单元；配色走 Omarchy 主题
-│                     + materal-recolor.{path,service}；拷到 ~/.config/ 用，说明见该目录 README
+├── .config/      <- 本机 ~/.config 覆盖层：niri/*.kdl、ghostty、omarchy
+│                     （shell.json/toml、extensions、themes、plugins）、systemd、fastfetch、fontconfig
+│                     拷到 ~/.config/ 用，说明见该目录 README
+├── niri-config/  <- 只放模板：omarchy.kdl.template（另一条路）+ shell.json 示例
 ├── config/       <- **上游 Omarchy 的默认配置树**（未改动，不是本机在用的那份）
 ├── default/、etc/、applications/、icons/、themes/、manual/、migrations/
 │                     <- 上游 Omarchy 树里其余的部分，一并带着，好让壳层和迁移跑在与移植
 │                        同源的源码上
 ├── test/         <- 上游的测试套件（test/cli、test/shell、acceptance.d）+ 本移植的修复
-├── plugins/      <- 自研插件源码（jianlongliu.arch-logo、jianlongliu.workspaces；split-lock 自成一档）
 ├── split-greeter/、split-lock/  <- 自研登录器与锁屏，各带 install.sh + tests/
 ├── battery-care/ <- 自研充电阈值保持器：守护进程 + 两个单元 + install.sh + tests
 ├── plans/        <- 上游的设计稿（backup、dots、remote、server），原样带着
@@ -168,7 +168,7 @@ cd onarchi
 | 工作区 | `omarchy.workspaces`（数字） | `jianlongliu.workspaces` —— 每个工作区一个实心点，当前那个拉长成胶囊 |
 | 左端 | `omarchy.menu` | `jianlongliu.arch-logo` —— Arch 图标，点开同一个菜单 |
 
-两个非上游部件都在本仓库 `plugins/` 下，`install.sh` 会把它们装进
+两个非上游部件都在本仓库 `.config/omarchy/plugins/` 下，`install.sh` 会把它们装进
 `~/.config/omarchy/plugins/`。想调整就改 `~/.config/omarchy/shell.json`：磨砂是
 `bar.background`（`glassy`、`none` 全透明、`opaque` 不透明），脱开距离是 `bar.floatGap`，
 圆角与模糊本身由 `niri.patch` 里的 `shell/plugins/bar/Bar.qml` 提供。

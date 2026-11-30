@@ -71,7 +71,7 @@ This installs `hyprctl` (the shim — **critical**, ~50 omarchy scripts call it)
 
 There are two ways in, and they are not equivalent:
 
-- **`niri-config/local/*.kdl`** — the config this machine actually runs: seven files, ~910 lines
+- **`.config/niri/*.kdl`** — the config this machine actually runs: seven files, ~910 lines
   (`config` + `input/monitor/layout/window-rules/effects/binds`), including the blur stack, the
   rounded corners, gaps, window rules and the deduplicated bind set. Read `niri-config/README.md`,
   copy them to `~/.config/niri/`, replace `/home/<user>` and fix the monitor block.
@@ -137,30 +137,30 @@ cp "$REPO/niri-config/shell.json" ~/.config/omarchy/shell.json
 That file is **upstream's stock layout** (a neutral starting point). The porting machine's actual bar is
 a different, opinionated one — `bar.id = omarchy.bar` (the floating implementation lives in
 `shell/plugins/bar/` and ships with `niri.patch`, not as a plugin) plus four third-party widgets — and
-lives in `local-config/omarchy/{shell.json,shell.toml,extensions/omarchy-menu.jsonc}`. Use that set only
+lives in `.config/omarchy/{shell.json,shell.toml,extensions/omarchy-menu.jsonc}`. Use that set only
 if you are also installing those four plugins from the Omarchy plugin store; `shell.toml` (font size,
 frosting alphas) is worth copying either way.
 
-**4b. The machine's `~/.config` layer (`local-config/`)** — what this machine runs on top of the upstream
+**4b. The machine's `~/.config` layer (`.config/`)** — what this machine runs on top of the upstream
 default tree, which upstream does not ship. Skip it and you get window decorations and no frosting:
 
 ```sh
 mkdir -p ~/.config/ghostty
-cp "$REPO/local-config/ghostty/config" ~/.config/ghostty/config      # back up yours first
+cp "$REPO/.config/ghostty/config" ~/.config/ghostty/config      # back up yours first
 mkdir -p ~/.config/systemd/user
-cp "$REPO/local-config/systemd/user/materal-recolor."* ~/.config/systemd/user/
+cp "$REPO/.config/systemd/user/materal-recolor."* ~/.config/systemd/user/
 systemctl --user enable --now materal-recolor.path                   # needs ~/bin/materal-update
 ghostty +validate-config                                             # silent means it parsed
 mkdir -p ~/.config/omarchy
-cp "$REPO/local-config/omarchy/shell.toml" ~/.config/omarchy/        # font size + frosting alphas
-cp "$REPO/local-config/omarchy/shell.json" ~/.config/omarchy/        # bar layout, disabledPlugins
-cp -r "$REPO/local-config/omarchy/extensions" ~/.config/omarchy/     # menu overrides
+cp "$REPO/.config/omarchy/shell.toml" ~/.config/omarchy/        # font size + frosting alphas
+cp "$REPO/.config/omarchy/shell.json" ~/.config/omarchy/        # bar layout, disabledPlugins
+cp -r "$REPO/.config/omarchy/extensions" ~/.config/omarchy/     # menu overrides
 # The dynamically-recoloured theme. materal-update reads its matugen.toml and
 # rewrites colors.toml on every wallpaper change; the colors.toml here is only
 # the snapshot from when it was committed. backgrounds/*.webp are generated from
 # upstream's backgrounds.default/*.png -- see the theme's own note below.
 mkdir -p ~/.config/omarchy/themes
-cp -r "$REPO/local-config/omarchy/themes/tonal-spot" ~/.config/omarchy/themes/
+cp -r "$REPO/.config/omarchy/themes/tonal-spot" ~/.config/omarchy/themes/
 ~/bin/materal-update tonal-spot --force                              # derive from the current wallpaper
 ```
 
@@ -169,7 +169,7 @@ Three lines in `ghostty/config` are required by the port (`window-decoration = f
 frosting has to come from niri's own `background-effect`); colours come from the Omarchy theme
 (`config-file = ?"~/.local/state/omarchy/current/theme/ghostty.conf"`, upstream's own line — the `?` means a
 missing file is not an error), so no private theme file is involved. Fonts and keybindings are taste. Details
-in `local-config/README.md`.
+in `.config/README.md`.
 
 ---
 
@@ -186,7 +186,7 @@ install -m 0755 "$REPO"/hooks/theme-set.d/*    ~/.config/omarchy/hooks/theme-set
 `theme-set.d/20-materal` re-derives the palette of a theme that carries a `matugen.toml` from the wallpaper
 Omarchy currently has selected (needs `matugen`; themes without that file are untouched). The systemd pair
 that also re-colours when the wallpaper changes (`materal-recolor.{path,service}`) is installed in step 4b
-above (repo copy: `local-config/systemd/user/`).
+above (repo copy: `.config/systemd/user/`).
 
 ---
 
