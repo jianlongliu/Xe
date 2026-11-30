@@ -53,7 +53,7 @@ SUBSCRIPTION = re.compile(
 # which invent users on purpose. `manual/` is excluded because a documentation
 # example address is not a leak — the rule applies where a real value would be
 # consulted, not where a placeholder is being explained.
-SELF_OWNED = ("docs/", ".config/", "niri-config/", "etc/", "agents/")
+SELF_OWNED = ("docs/", "home/.config/", "niri-config/", "etc/", "agents/")
 FIXTURE_MARKER = ("test/", "fixtures/")
 
 ALLOWED_HOME = {"you", "me", "u", "user", "username", "example", "owner", "someone", "test-user"}
@@ -134,7 +134,7 @@ def find(paths):
                 hits.append((path, number, "proxy subscription link"))
             if not owned:
                 continue
-            home = re.search(r"/home/([A-Za-z0-9_.-]+)", line)
+            home = re.search(r"/home/([A-Za-z0-9_][A-Za-z0-9_.-]*)", line)
             if home and home.group(1) not in ALLOWED_HOME:
                 hits.append((path, number, f"real home directory ({home.group(1)})"))
             if LAN_IP.search(line) and not DOCKER_DEFAULT.search(line):

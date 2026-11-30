@@ -1,6 +1,6 @@
 #!/bin/sh
 # The seven niri configs are authored on the machine (~/.config/niri/*.kdl, home directory as a real
-# path) and collected in .config/niri/ with the home directory replaced by /home/<user>, because
+# path) and collected in home/.config/niri/ with the home directory replaced by /home/<user>, because
 # niri does not expand $HOME. For most files that substitution is the only difference, so this
 # transforms the machine copies the same way and compares byte for byte.
 #
@@ -63,13 +63,13 @@ normalise_machine() { # <file name without .kdl>
 
 for f in config input monitor layout window-rules effects binds; do
   src=$NIRI/$f.kdl
-  dst=$ROOT/.config/niri/$f.kdl
+  dst=$ROOT/home/.config/niri/$f.kdl
   if [ ! -f "$src" ]; then
     echo "skip  $f.kdl (no machine copy on this machine)"
     continue
   fi
   if [ ! -f "$dst" ]; then
-    echo "MISSING .config/niri/$f.kdl"
+    echo "MISSING home/.config/niri/$f.kdl"
     fail=1
     continue
   fi
@@ -89,4 +89,4 @@ if [ "$fail" -ne 0 ]; then
   exit 1
 fi
 
-echo ".config/niri matches the machine's config"
+echo "home/.config/niri matches the machine's config"

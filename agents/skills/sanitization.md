@@ -28,7 +28,7 @@ the file being added is the one nobody has reviewed yet.
   placeholders, and redactions are not flagged.
 - Proxy subscription links — the node configs themselves stay out via
   `.gitignore`, but a link pasted into a doc does not.
-- In this machine's own configuration (`docs/`, `.config/`, `niri-config/`,
+- In this machine's own configuration (`docs/`, `home/.config/`, `niri-config/`,
   `etc/`, `agents/`): a real home directory other than a placeholder, and LAN
   addresses.
 
@@ -62,7 +62,7 @@ A new repo copies this baseline.
 
 ## When to run it
 
-- Before committing anything under `docs/`, `.config/`, `niri-config/`,
+- Before committing anything under `docs/`, `home/.config/`, `niri-config/`,
   or `etc/`, and before adding a file that quote-copies machine output.
 - Before a release or a public push, over the whole tree.
 

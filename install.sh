@@ -177,7 +177,7 @@ fi
 # config.
 log "Installing port bar widgets (~/.config/omarchy/plugins)"
 PLUGIN_DIR="$HOME_DIR/.config/omarchy/plugins"
-for plugin in "$REPO_DIR"/.config/omarchy/plugins/jianlongliu.*; do
+for plugin in "$REPO_DIR"/home/.config/omarchy/plugins/jianlongliu.*; do
   [[ -d $plugin ]] || continue
   mkdir -p "$PLUGIN_DIR/$(basename "$plugin")"
   install -m 0644 "$plugin"/* "$PLUGIN_DIR/$(basename "$plugin")/"

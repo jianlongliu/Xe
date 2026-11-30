@@ -653,7 +653,7 @@ shell/plugins/lock/LockView.qml shell/services/PluginRegistry.qml`，再删
     - 重推流程：`git clone git@github.com:jianlongliu/onarchi.git`（分支 `quattro`）→
       改 → `git commit` → `GIT_SSH_COMMAND="ssh -o BatchMode=yes" git push origin quattro`。
     - 仓库结构含 `port-bin/`（含 hyprctl、uwsm-app、omarchy-update、omarchy-picker-warmup、
-      omarchy-display-text-size 等 11 个 override）、`.config/`（本机 `~/.config` 镜像）、
+      omarchy-display-text-size 等 11 个 override）、`home/.config/`（本机 `~/.config` 镜像）、
       `niri-config/`（模板 + shell.json）、`hooks/`、
       `install.sh`（非破坏引导，用户明确不要自动化拼装脚本，见 user-environment 记忆）、`docs/`、`README.md`。
     - 非单机即开即用：每台机器要核 monitor 输出名、背光设备、电源后端(TLP/PPD)、niri 版本。
@@ -724,7 +724,7 @@ dock 三角色循环 `dwindle → scrolling → floating` 实测文件正确写�
 （`Target not found`）。用户要的正是新版**方形图标应用网格**，不是菜单内置列表，所以：
 
 - `~/.config/omarchy/shell.json` 从 `disabledPlugins` 移除 `omarchy.dock`（仓库
-  `.config/omarchy/shell.json` 同步）—— 这是让 AppGrid 的 IPC 目标存在的唯一办法。
+  `home/.config/omarchy/shell.json` 同步）—— 这是让 AppGrid 的 IPC 目标存在的唯一办法。
 - `DockWindow` 仍未移植：`niri msg layers` 有 `omarchy-dock` 空表面，但 `Hyprland.monitorFor()`
   在 niri 上返回空 ⇒ `workspaceId = -1` ⇒ `shown = false`，所以**只看到网格，看不到 dock 本体**。
 - 验证：`omarchy menu toggle apps` 打开/关闭网格（`omarchy-dock-apps` 层出现/消失），网格内应用
@@ -797,7 +797,7 @@ modeline** 提供，不在 niri 的模式列表里，所以新面板看不到。
 
 **新适配**：
 - `port-bin/hyprctl` 新增 `o.universal_paste` → `omarchy-universal-clipboard paste`。上游 `omarchy-clipboard-paste-text --universal` 走 `hyprctl dispatch 'o.universal_paste'`，未知 dispatch 原本静默 no-op，等于复制了不粘贴。
-- `.config/niri/binds.kdl` 与活体 `~/.config/niri/binds.kdl` 新增 `Mod+Ctrl+X` 打开 Agents 面板（上游 `SUPER + CTRL + X`）。
+- `home/.config/niri/binds.kdl` 与活体 `~/.config/niri/binds.kdl` 新增 `Mod+Ctrl+X` 打开 Agents 面板（上游 `SUPER + CTRL + X`）。
 - `bin/omarchy-default-agent` 的 usage 串补上 `antex`。上游新增的 `omarchy-agent-instructions "$agent"` 对 `ante` / `antex` 没有链接项，调用是无操作；不把用户自己的 `~/.ante/AGENTS.md` 擅自链进 `~/.agents/AGENTS.md`。
 - 上游新默认包 `folio` / `plain` / `qtengine` **没有装**。niri 保持 `nautilus` / `nvim` 回退 / `qt6ct`；`omarchy-launch-files` 暂不接 Mod+E。要跟上游默认应用再单独决定。
 - 36 个新 migration 不自动跑：本机 `omarchy-update` 垫片跳过 `omarchy-migrate`，本次只吸收源码，未执行任何迁移。
@@ -865,7 +865,7 @@ modeline** 提供，不在 niri 的模式列表里，所以新面板看不到。
 
 ### 8.29 Vendored 源码快照同步到 `2ebf5971a`（2026-11-27）
 
-**范围**：以运行树为源覆盖 `bin/`、`shell/`、`default/`、`config/`、`etc/`、`install/`、`applications/`、`icons/`、`manual/`、`migrations/`、`test/`；`themes/` 取上游 `HEAD` 的全量 23 套，不把本机“只留 catppuccin”的删除状态带进仓库。保留仓库专有的 `default/systemd/user/omarchy-picker-warmup.service`、`omarchy-clamshell-watch.service`、`etc/polkit-1/rules.d/49-{paru,tlp}.rules`，以及 `niri-*`、`port-bin/`、`docs/`、`plans/`、`scripts/`、`split-*`、`.config/`、`hooks/` 与 README。`agents/` 是本仓库的项目指南，不是 vendored 源码，未参与同步。
+**范围**：以运行树为源覆盖 `bin/`、`shell/`、`default/`、`config/`、`etc/`、`install/`、`applications/`、`icons/`、`manual/`、`migrations/`、`test/`；`themes/` 取上游 `HEAD` 的全量 23 套，不把本机“只留 catppuccin”的删除状态带进仓库。保留仓库专有的 `default/systemd/user/omarchy-picker-warmup.service`、`omarchy-clamshell-watch.service`、`etc/polkit-1/rules.d/49-{paru,tlp}.rules`，以及 `niri-*`、`port-bin/`、`docs/`、`plans/`、`scripts/`、`split-*`、`home/.config/`、`hooks/` 与 README。`agents/` 是本仓库的项目指南，不是 vendored 源码，未参与同步。
 
 **结果**：源码快照从 `bc220e70` 换到 `2ebf5971a`；`git diff --stat` 为 3379 文件 / +152749 −104067，另有 526 个新增文件（含 4.6 新脚本、主题、测试与移植层文件）。`niri.patch` 为 52 文件 / 151 hunk / 3515 行（blur region 标准化 + bar surface pad）；`omarchy-migrate --pending` 剩 8 条（已跑 49、遗弃 169）。
 

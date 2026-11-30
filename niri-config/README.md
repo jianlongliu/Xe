@@ -1,9 +1,9 @@
 # niri 侧配置
 
-TL;DR — `.config/niri/` is the niri config this machine actually runs (7 files, ~910 lines: a modular
+TL;DR — `home/.config/niri/` is the niri config this machine actually runs (7 files, ~910 lines: a modular
 split with `config.kdl` only holding `include`s + session-level settings). `omarchy.kdl.template`
 above it is the *other* route (one merged file, rendered by `install.sh`); this machine never used
-it. Copy `.config/niri/*.kdl` to `~/.config/niri/`, replace `/home/<user>` with your home directory, fix
+it. Copy `home/.config/niri/*.kdl` to `~/.config/niri/`, replace `/home/<user>` with your home directory, fix
 `monitor.kdl` for your panel, then run `niri validate`.
 
 这里是本机**实际在用**的 niri 配置，按模块拆成七份：`config.kdl` 只留 `include` 与会话级设置，
@@ -14,12 +14,12 @@ it. Copy `.config/niri/*.kdl` to `~/.config/niri/`, replace `/home/<user>` with 
 | 路径 | 是什么 | 本机 |
 |---|---|---|
 | `niri-config/omarchy.kdl.template` | 一体式接线：`install.sh` 渲染成 `~/.config/niri/omarchy.kdl`，由 `config.kdl` 合并 | **没用**（本机没有 `omarchy.kdl`） |
-| `.config/niri/*.kdl` | 模块化拆分：`config.kdl` 直接 `include input / monitor / layout / window-rules / effects / binds` | **在用**，就是本文这七份 |
+| `home/.config/niri/*.kdl` | 模块化拆分：`config.kdl` 直接 `include input / monitor / layout / window-rules / effects / binds` | **在用**，就是本文这七份 |
 
 ## 怎么用到自己机器上
 
 ```bash
-cp .config/niri/*.kdl ~/.config/niri/          # 先备份你原有的
+cp home/.config/niri/*.kdl ~/.config/niri/          # 先备份你原有的
 sed -i "s|/home/<user>|$HOME|g" ~/.config/niri/*.kdl
 $EDITOR ~/.config/niri/monitor.kdl                 # 删掉 modeline 行，scale 按自己 DPI 试
 niri validate                                      # 必须通过；见下面的静默陷阱
@@ -80,13 +80,13 @@ niri validate                                      # 必须通过；见下面的
 ```bash
 cd ~/Projects/onarchi
 for f in config monitor layout window-rules effects binds; do
-  sed "s|$HOME|/home/<user>|g" ~/.config/niri/$f.kdl > .config/niri/$f.kdl
+  sed "s|$HOME|/home/<user>|g" ~/.config/niri/$f.kdl > home/.config/niri/$f.kdl
 done
 # input.kdl 的其余改动手工同步：先 sed，再删掉 trackpoint 里的 accel-speed 0.6 和它的注释；
 # 仓库版不应带这两行（scripts/kdl-sync.sh 按这个例外对账）。
 ./scripts/kdl-sync.sh          # 七份逐字节对账（machine 侧 input 剔掉 trackpoint 单机行；layout 剔掉生成行）
-niri validate -c .config/niri/config.kdl
-git diff --stat .config/niri/
+niri validate -c home/.config/niri/config.kdl
+git diff --stat home/.config/niri/
 ```
 
 仓库里 `layout.kdl` 存的那几个颜色值只是"最后一次同步时的样子"，**不要**拿它当当前主题的参照 ——

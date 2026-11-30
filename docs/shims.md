@@ -80,7 +80,7 @@
 - **产物**：`port-bin/omarchy-toggle-input-device`（装到 `~/bin/`，PATH 第一位，覆盖
   `$OMARCHY_PATH/bin` 里那个上游脚本）＋ `~/.config/niri/input.kdl` 末尾两行
   `include optional=true "input-toggle-touchpad.kdl"` / `…-touchscreen.kdl`（仓库副本
-  `.config/niri/input.kdl` 同步了同样两行，`kdl-sync.sh` 才不会判漂移）。
+  `home/.config/niri/input.kdl` 同步了同样两行，`kdl-sync.sh` 才不会判漂移）。
   改动前备份：`~/.local/state/backups/.config/niri/input.kdl.bak-20260923-inputtoggle`；
   回退一条命令 `cp` 回去即可。
 - **行为**：`disable` = 写覆盖文件（`touchpad` → `input { touchpad { off } }`；
@@ -173,7 +173,7 @@
   `tap` / `natural-scroll` 无实害；用户也不用这个开关，故**没去实测**（谁真要用，先按"物理验证怎么做"验一次）。
   若要"精确只加一行、其余原样保留"，得改成编辑 `input.kdl` 本体（备选 A′），代价见下。
 - ⚠ **备选 A′ 的副作用**：把**开关状态**直接写进 `~/.config/niri/input.kdl` 本体，会让它和仓库
-  `.config/niri/input.kdl`（`scripts/kdl-sync.sh` 经 sed 参数化后对账）出现"配置漂移"。
+  `home/.config/niri/input.kdl`（`scripts/kdl-sync.sh` 经 sed 参数化后对账）出现"配置漂移"。
   注意区分：那两行 `include` **本身**是配置事实（应该进本体、两份同步，现在就是这么做的）；
   漂移风险来自"开关状态"这种运行时数据 —— 它留在覆盖文件里（A″），所以 A′ 只在上面那条
   "整体替换"实测下来不可接受时才用。
@@ -206,7 +206,7 @@ niri 没有运行时 IPC 能改这些，所以三层都要接：
      都返回 `int 0`（新增 `_no_gaps()`）。**这一半是壳层那条腿的全部依据**（也是写死的映射，
      不是从 niri 读的 —— 见下面"更正"）。
   3. `~/.config/niri/layout.kdl` 尾部 `include optional=true "layout-no-gaps.kdl"`（仓库副本
-     `.config/niri/layout.kdl` 同步同一行，否则 `kdl-sync.sh` 判漂移）。**位置待改**：
+     `home/.config/niri/layout.kdl` 同步同一行，否则 `kdl-sync.sh` 判漂移）。**位置待改**：
      按顺序规则这条 include 应该挪到 `layout {` 块**之前**才可能生效，见下面"更正"。
 - **开=写覆盖文件、关=删**：`~/.config/niri/layout-no-gaps.kdl` =
   `layout { gaps 0; focus-ring { off }; border { off } }`（对应上游的 gaps_in/out、border_size、rounding）。
@@ -261,7 +261,7 @@ niri 没有运行时 IPC 能改这些，所以三层都要接：
    `select(.disabled == false)`），修好前它恒为 `false`。
 2. `~/.config/niri/output-toggle-off.kdl` —— 状态文件本体：`output "<内屏名>" { off }`。
    `~/.config/niri/monitor.kdl` 的**第一行**是 `include optional=true "output-toggle-off.kdl"`
-   （仓库副本 `.config/niri/monitor.kdl` 同步，否则 `kdl-sync.sh` 判漂移）。
+   （仓库副本 `home/.config/niri/monitor.kdl` 同步，否则 `kdl-sync.sh` 判漂移）。
 3. `port-bin/omarchy-hyprland-monitor-watch` → `~/bin/`（盖掉上游那个 Hyprland 版）：轮询循环，
    每 2 s 读一次 `/proc/acpi/button/lid/*/state`；**只在盖子合上时**才查 `niri msg outputs`（开盖状态
    零 IPC）；状态变了才调上游 `omarchy-hyprland-monitor-clamshell`（逻辑不重写，一处归上游）。
@@ -418,7 +418,7 @@ niri 没有运行时 IPC 能改这些，所以三层都要接：
 ## 通用剪贴板垫片（`omarchy-universal-clipboard` + `omarchy-sendkeys`，2026-09-27 加，`§8 第 42 条`）
 
 **是什么**：niri 版的 Omarchy「通用复制 / 粘贴 / 剪切」。`Mod+C/V/X` 由 niri 抓走
-（`.config/niri/binds.kdl`），垫片按**焦点窗口**决定注入哪组键 —— 终端 `Ctrl+Insert` /
+（`home/.config/niri/binds.kdl`），垫片按**焦点窗口**决定注入哪组键 —— 终端 `Ctrl+Insert` /
 `Shift+Insert`，其他 `Ctrl+C/V`，剪切恒 `Ctrl+X`。键位表照抄上游
 `~/.local/share/omarchy/default/hypr/bindings/clipboard.lua`，终端名单照抄
 `default/hypr/apps/terminals.lua` 的正则（匹配 niri 的 `app_id`，`org.omarchy.*` 与 `TUI.*` 都在内）。
@@ -560,4 +560,4 @@ materal-update: tonal-spot already matches 【哲风壁纸】4K-4K壁纸.png; no
 ### 2026-11-16：`omarchy-launch-shell` 与 `flux-share`（两个 `port-bin` 垫片）
 
 - **`omarchy-launch-shell`**：PATH-first 包装器，只导出 `QT_WAYLAND_DISABLE_WINDOWDECORATION=1`，然后 exec `$OMARCHY_PATH/bin/omarchy-launch-shell`。Flux 面板是 Quickshell 唯一的 toplevel；niri 没有服务端装饰，Qt 会画一条浅色 CSD 标题栏压在 Flux 的深色 UI 上。变量只影响壳层进程，其它 Qt app 仍有标题栏。**验证**：`omarchy-restart-shell` 后 `/proc/<quickshell>/environ` 里有该变量，Flux 顶部像素从 `#F6F5F4` 变成内容色（无标题栏）。回退：删 `~/bin/omarchy-launch-shell`。
-- **`flux-share`**：菜单 Share 四条的落点 —— `clipboard` → `flux-cli clip`；`file` / `folder` → `omarchy-file-select` + `flux-cli send`；`receive` → `flux-cli open files`。它替代已卸载的 LocalSend；菜单 override 在 `.config/omarchy/extensions/omarchy-menu.jsonc`。回退：删 `~/bin/flux-share`，把该 override 里四条 action 改回默认（或整段删掉）。
+- **`flux-share`**：菜单 Share 四条的落点 —— `clipboard` → `flux-cli clip`；`file` / `folder` → `omarchy-file-select` + `flux-cli send`；`receive` → `flux-cli open files`。它替代已卸载的 LocalSend；菜单 override 在 `home/.config/omarchy/extensions/omarchy-menu.jsonc`。回退：删 `~/bin/flux-share`，把该 override 里四条 action 改回默认（或整段删掉）。

@@ -2,10 +2,10 @@
 # Two families of machine-authored files are collected in this repo, each authored on the machine
 # and copied here verbatim:
 #
-#   .config/**                 <- ~/.config/**            (no substitution: these files carry no home literals)
+#   home/.config/**                 <- ~/.config/**            (no substitution: these files carry no home literals)
 #   split-lock/ir-light        <- /usr/local/bin/ir-light
 #
-# Unlike .config/niri/*.kdl (which is the placeholder version of ~/.config/niri/*.kdl, compared by
+# Unlike home/.config/niri/*.kdl (which is the placeholder version of ~/.config/niri/*.kdl, compared by
 # scripts/kdl-sync.sh after a sed), every pair here has to be byte-identical. Anything in this repo
 # that has no machine counterpart is skipped, which is what makes the script usable on a fresh
 # checkout.
@@ -30,9 +30,9 @@ cmp_one() { # <repo file> <machine file> <label>
   fi
 }
 
-echo "-- .config/ (-> ~/.config/)"
-for dst in $(cd "$ROOT/.config" && find . -type f ! -name README.md ! -path './niri/*' | sed 's|^\./||' | sort); do
-  cmp_one "$ROOT/.config/$dst" "$CONF/$dst" ".config/$dst"
+echo "-- home/.config/ (-> ~/.config/)"
+for dst in $(cd "$ROOT/home/.config" && find . -type f ! -name README.md ! -path './niri/*' | sed 's|^\./||' | sort); do
+  cmp_one "$ROOT/home/.config/$dst" "$CONF/$dst" "home/.config/$dst"
 done
 
 echo "-- split-lock/ir-light (-> /usr/local/bin/ir-light)"
@@ -45,4 +45,4 @@ if [ "$fail" -ne 0 ]; then
   exit 1
 fi
 
-echo ".config/ and split-lock/ir-light match this machine"
+echo "home/.config/ and split-lock/ir-light match this machine"

@@ -19,7 +19,7 @@ Arch + niri 登录会话、并且**已经装好 Omarchy**（或者你会先装 O
   `omarchy-picker-warmup`、`omarchy-display-text-size`）。
 - `default/systemd/user/` — 随移植分发的用户单元（选择器预热）。
 - `niri-port/` — 幂等的覆盖层 patch（`niri.patch` + `Niri.qml`），能在 `omarchy update` 之后存续。
-- `.config/` — 本机 `~/.config` 镜像：本机在用的 niri 配置（`niri/*.kdl` 七份，家目录参数化为
+- `home/.config/` — 本机 `~/.config` 镜像：本机在用的 niri 配置（`niri/*.kdl` 七份，家目录参数化为
   `/home/<user>`），加上 ghostty、omarchy（shell.json/toml、extensions、themes、plugins）、systemd、
   fastfetch、fontconfig；说明见该目录 README。
 - `niri-config/omarchy.kdl.template` + `shell.json` — 另一条路的一体式接线（本机**没用**它）。
@@ -68,7 +68,8 @@ onarchi/
 │                     install.sh 会把这些拷进 ~/bin（PATH 最前、挺过 `omarchy update`）
 ├── niri-port/    <- 覆盖层：niri.patch + Niri.qml（每次更新后重放）
 │                     + plugin-patches/（第三方 bar 插件的本地魔改补丁，只能手工重放）
-├── .config/      <- 本机 ~/.config 覆盖层：niri/*.kdl、ghostty、omarchy
+├── home/         <- 机器层，镜像 $HOME
+│   └── .config/  <- 本机 ~/.config 覆盖层：niri/*.kdl、ghostty、omarchy
 │                     （shell.json/toml、extensions、themes、plugins）、systemd、fastfetch、fontconfig
 │                     拷到 ~/.config/ 用，说明见该目录 README
 ├── niri-config/  <- 只放模板：omarchy.kdl.template（另一条路）+ shell.json 示例
@@ -80,7 +81,7 @@ onarchi/
 ├── split-greeter/、split-lock/  <- 自研登录器与锁屏，各带 install.sh + tests/
 ├── battery-care/ <- 自研充电阈值保持器：守护进程 + 两个单元 + install.sh + tests
 ├── plans/        <- 上游的设计稿（backup、dots、remote、server），原样带着
-├── default/      <- 本机随仓库走的"上游形状"默认件（systemd 用户单元、omarchy 菜单 jsonc）
+├── default/{systemd,omarchy}/ <- 本机加在上游默认树里的单元与菜单
 ├── hooks/        <- post-update.d/10-niri-repatch, theme-set.d/{10-niri-border,20-materal}
 ├── install.sh    <- 可选便捷包装脚本（推荐按 docs/INSTALL.zh.md 手动来）
 ├── docs/INSTALL.zh.md   <- 手动执行安装流程
@@ -168,7 +169,7 @@ cd onarchi
 | 工作区 | `omarchy.workspaces`（数字） | `jianlongliu.workspaces` —— 每个工作区一个实心点，当前那个拉长成胶囊 |
 | 左端 | `omarchy.menu` | `jianlongliu.arch-logo` —— Arch 图标，点开同一个菜单 |
 
-两个非上游部件都在本仓库 `.config/omarchy/plugins/` 下，`install.sh` 会把它们装进
+两个非上游部件都在本仓库 `home/.config/omarchy/plugins/` 下，`install.sh` 会把它们装进
 `~/.config/omarchy/plugins/`。想调整就改 `~/.config/omarchy/shell.json`：磨砂是
 `bar.background`（`glassy`、`none` 全透明、`opaque` 不透明），脱开距离是 `bar.floatGap`，
 圆角与模糊本身由 `niri.patch` 里的 `shell/plugins/bar/Bar.qml` 提供。

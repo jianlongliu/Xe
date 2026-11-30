@@ -238,7 +238,7 @@
     - **（2026-09-24 补）这条闲置腿现在的职责 = 不插电时的「到点锁屏」，顺带记三条现况**：
       ① `idle.lock` 现在是 **1800**（不是上面写的 300）；② `idle.screensaver` 当天从 150 改成 **300**
       （改动前备份 `~/.local/state/backups/.config/omarchy/shell.json.bak-20260924-idle300`；本机
-      `~/.config/omarchy/shell.json` 与仓库 `.config/omarchy/shell.json` 两份同步改、逐字节一致）；
+      `~/.config/omarchy/shell.json` 与仓库 `home/.config/omarchy/shell.json` 两份同步改、逐字节一致）；
       ③ 屏保被禁用 ⇒ 300 秒到 1800 秒之间原本屏幕一直亮着，而 10% 亮度下那块面板仍占 ~2 W 量级。
       **用户规格**（第一版"150 秒自己灭屏"被他否掉：「不好吧？我就想了一会屏幕就灭了」）：**不插电 + 非全屏 +
       没在播放视频** ⇒ 闲置到点**先锁屏**，灭屏交给锁本身（`jianlongliu.split-lock` 的 `idleBlankTimer`，5 秒）；
@@ -290,7 +290,7 @@
       + `omarchy-bar defaults` + `omarchy-restart-shell` ⇒ 会拿 `$OMARCHY_PATH`（本机是 **Sep-19 那份拷贝**，不是活的 checkout）里
       1249 B 的 shell.json 盖掉 `~/.config/omarchy/shell.json` 的 1789 B 本机调优版（`bar.id`、`xray`、字号…）。要重置时走 CLI 仍可。
     - 落地：**只改用户层 override** `~/.config/omarchy/extensions/omarchy-menu.jsonc`（＝ 仓库
-      `.config/omarchy/extensions/omarchy-menu.jsonc`，两边逐字节相同，`scripts/local-files-sync.sh` 可校验）：6 个 id 各一条
+      `home/.config/omarchy/extensions/omarchy-menu.jsonc`，两边逐字节相同，`scripts/local-files-sync.sh` 可校验）：6 个 id 各一条
       `"when":"false"` + **从默认项复制的 label/icon**（§8.6 那条 override 规矩），同一 id 只写一次、不写行内注释
       （`stripJsonc` 只删整行注释）。备份 `~/.local/state/backups/.config/omarchy/extensions/.omarchy-menu.jsonc.bak-20260922-menuhides`。
       壳层热重载，**不需要 `omarchy-restart-shell`**。
@@ -777,7 +777,7 @@ Omarchy 有两层配置，只有层1在 niri 上真正生效：
     - **修法**（`~/.config/niri/binds.kdl` 一行，顺带把 `ctrl` 规范成 `Ctrl`）：
       `Mod+Ctrl+Return … { spawn-sh "omarchy-launch-terminal herdr"; }` ⇒ `niri validate` = `config is valid`。
       改前快照 `~/.local/state/backups/.config/niri/binds.kdl.bak-20260924-herdr`（与改后只差这一行），
-      并同步进仓库 `.config/niri/binds.kdl`（`scripts/kdl-sync.sh` 七份全 ok）。
+      并同步进仓库 `home/.config/niri/binds.kdl`（`scripts/kdl-sync.sh` 七份全 ok）。
     - **排查陷阱（别再白测一轮）**：从 agent 自己的 shell 里测 `herdr`，先撞上的是 herdr 的**嵌套检测**
       （`nested herdr is disabled by default` / `recursion detected. base case not found. aborting.`）——
       agent 就跑在 herdr pane 里，`env -u HERDR_*` 清掉变量也没用（它按进程祖先判），
@@ -988,7 +988,7 @@ Omarchy 有两层配置，只有层1在 niri 上真正生效：
 
 48. **窗口默认最大化（Hyprland 观感移植）：全局 `open-maximized true` + 浮动窗口显式豁免（2026-10-31）**
     - **是什么**：`~/.config/niri/window-rules.kdl` 顶部加一条**无 `match`** 的全局规则 `open-maximized true`
-      （`.config/niri/` 已同步）。它等价于对每个新窗口跑一次 `maximize-column`：铺满工作区，但**保留
+      （`home/.config/niri/` 已同步）。它等价于对每个新窗口跑一次 `maximize-column`：铺满工作区，但**保留
       niri 的 8px gaps、12px 圆角与 bar**（不是 `maximize-window-to-edges` 那种贴边、也不是 `open-fullscreen`）。
       给 5 处原本 `open-floating true` 的规则（Firefox PiP、`org.omarchy.terminal`、Nautilus、`org.omarchy.float-tui`、
       `org.omarchy.about`）各补一行 `open-maximized false`，否则浮窗会被全局规则一起撑成满宽。

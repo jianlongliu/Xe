@@ -36,34 +36,34 @@ config-file = ?"~/.local/state/omarchy/current/theme/ghostty.conf"
 `?` 表示文件不在也不报错。**2026-09-20 之前本机卡在 DMS 时代遗留的静态主题 `theme = dankcolors`
 上，那份文件没有任何生成器、仓库和上游都搜不到出处，所以已删掉改回这条路。**
 
-自研插件源码也在这个镜像里：`.config/omarchy/plugins/`（如 `jianlongliu.arch-logo/`）。根文件系统里的
+自研插件源码也在这个镜像里：`home/.config/omarchy/plugins/`（如 `jianlongliu.arch-logo/`）。根文件系统里的
 `/usr/local/bin/ir-light` 不在 `~/.config` 下，仍放 `split-lock/ir-light`。
 
 ## 怎么用到自己机器上
 
 ```bash
-cp .config/ghostty/config ~/.config/ghostty/config          # 先备份你自己的
-cp .config/systemd/user/materal-recolor.* ~/.config/systemd/user/
+cp home/.config/ghostty/config ~/.config/ghostty/config          # 先备份你自己的
+cp home/.config/systemd/user/materal-recolor.* ~/.config/systemd/user/
 systemctl --user enable --now materal-recolor.path              # 需要 ~/bin/materal-update 在位
 ghostty +validate-config                                        # 无输出即通过
-install -Dm644 .config/fastfetch/config.jsonc ~/.config/fastfetch/config.jsonc  # 纯观感，可跳过
+install -Dm644 home/.config/fastfetch/config.jsonc ~/.config/fastfetch/config.jsonc  # 纯观感，可跳过
 ```
 
 - **字体是个人口味**：`font-family = SFMono Nerd Font` / `Microsoft YaHei`、`mouse-scroll-multiplier`、
   `async-backend = epoll` 这些换机按需改，只有上面那三条（`window-decoration` / `background-opacity` /
   `background-blur-radius`）是移植必需。
 - `materal-recolor.service` 写的是 `%h/bin/materal-update`，**没有家目录字面量** —— 直接可用，
-  不需要像 `.config/niri/` 那样做 `sed` 替换。
+  不需要像 `home/.config/niri/` 那样做 `sed` 替换。
 
 ## 两份怎么保持同步
 
-机器上的 `~/.config/` 是**权威版**。除 `.config/niri/` 的七份 kdl（家目录参数化，由
+机器上的 `~/.config/` 是**权威版**。除 `home/.config/niri/` 的七份 kdl（家目录参数化，由
 `scripts/kdl-sync.sh` 对账）和下面说明的个人/生成项外，本目录是它的逐字节镜像。
 
 ```bash
 cd ~/Projects/onarchi
-./scripts/local-files-sync.sh     # .config/（除 niri）+ split-lock/ir-light
-./scripts/kdl-sync.sh             # .config/niri/*.kdl
+./scripts/local-files-sync.sh     # home/.config/（除 niri）+ split-lock/ir-light
+./scripts/kdl-sync.sh             # home/.config/niri/*.kdl
 ```
 
 `ghostty/config` 的字体、`shell.json` 的 bar 布局、`tonal-spot/colors.toml` 是个人/生成项，`DIFF`
@@ -86,5 +86,5 @@ cd ~/Projects/onarchi
 `~/.config/omarchy/{shell.json,shell.toml}` 是**热监听**（存盘即生效）；但仓库里这份改了**不会**自动
 同步到机器 —— 方向是"机器 → 仓库"，回写靠 `local-files-sync.sh` 报 `DIFF` 后人工 `cp`。
 
-`~/.config/fastfetch/config.jsonc`（上游展示配置 + 内置 Arch logo）2026-09-22 收在 `.config/fastfetch/` 下，
+`~/.config/fastfetch/config.jsonc`（上游展示配置 + 内置 Arch logo）2026-09-22 收在 `home/.config/fastfetch/` 下，
 与机器上那份逐字节相同；纯观感，不影响移植。

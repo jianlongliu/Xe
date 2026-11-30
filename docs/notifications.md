@@ -64,7 +64,7 @@ Ephemeral ones (the freedesktop `transient` hint, or an `app_name` of
 
 ## niri keybindings
 
-The Hyprland defaults bind `Super+comma` to `act`, but niri already uses `Mod+Comma` for `consume-window-into-column`, so the port moves `act` to `Mod+Alt+Comma` and `dismissOne` to `Mod+Ctrl+Shift+Comma` and keeps the other upstream chords. They live in `.config/niri/binds.kdl` and the live `~/.config/niri/binds.kdl`; each one calls the shell over IPC, which costs one `omarchy-shell` round-trip (measured at about 17ms) instead of Hyprland's direct global-shortcut dispatch. The `hotkey-overlay-title` on each bind puts them in niri's `Mod+Shift+Slash` overlay, and the `hyprctl binds` shim puts them in the `Mod+K` keybindings menu.
+The Hyprland defaults bind `Super+comma` to `act`, but niri already uses `Mod+Comma` for `consume-window-into-column`, so the port moves `act` to `Mod+Alt+Comma` and `dismissOne` to `Mod+Ctrl+Shift+Comma` and keeps the other upstream chords. They live in `home/.config/niri/binds.kdl` and the live `~/.config/niri/binds.kdl`; each one calls the shell over IPC, which costs one `omarchy-shell` round-trip (measured at about 17ms) instead of Hyprland's direct global-shortcut dispatch. The `hotkey-overlay-title` on each bind puts them in niri's `Mod+Shift+Slash` overlay, and the `hyprctl binds` shim puts them in the `Mod+K` keybindings menu.
 
 | Chord | Action |
 |---|---|
