@@ -4,6 +4,10 @@ set -euo pipefail
 
 source "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/base-test.sh"
 
+# These exercise the upstream theme-set branches; a live niri session would
+# take the port's no-snapshot/no-intro path instead.
+unset NIRI_SOCKET XDG_CURRENT_DESKTOP
+
 test_tmp=$(mktemp -d)
 trap 'touch "$test_tmp/release" "$test_tmp/intro-done"; rm -rf "$test_tmp"' EXIT
 home="$test_tmp/home"

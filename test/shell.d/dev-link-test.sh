@@ -13,6 +13,23 @@ conf_file="$test_tmp/omarchy.conf"
 sudoers_file="$test_tmp/omarchy-dev-path"
 mkdir -p "$stub_bin" "$test_tmp/home"
 
+# The dev-link commands repoint agent skills at the packaged tree. That tree
+# does not exist in a checkout-only environment; the test only exercises the
+# path and sudoers writes.
+for command in omarchy-agent-skills-link omarchy-agent-pi-defaults; do
+  cat >"$stub_bin/$command" <<'SH'
+#!/bin/bash
+exit 0
+SH
+  chmod +x "$stub_bin/$command"
+done
+
+# The dev commands call their sibling agent-skill commands by absolute path,
+# next to themselves. Run copies from the stub directory so those calls land
+# on the stubs above instead of the real commands against the packaged tree.
+install -m 0755 "$ROOT/bin/omarchy-dev-link" "$stub_bin/omarchy-dev-link"
+install -m 0755 "$ROOT/bin/omarchy-dev-unlink" "$stub_bin/omarchy-dev-unlink"
+
 cat >"$stub_bin/sudo" <<'SH'
 #!/bin/bash
 
@@ -62,7 +79,7 @@ run_dev() {
     OMARCHY_DEV_TEST_CONF="$conf_file" \
     OMARCHY_DEV_TEST_SUDOERS="$sudoers_file" \
     PATH="$stub_bin:$PATH" \
-    "$ROOT/bin/omarchy-dev-$command" "$@"
+    "$stub_bin/omarchy-dev-$command" "$@"
 }
 
 make_checkout() {

@@ -910,7 +910,7 @@ index e005702bf..a311883ec 100755
  if [[ ${1:-} == "--print-rows" ]]; then
    print_rows=true
 diff --git a/bin/omarchy-theme-set b/bin/omarchy-theme-set
-index 02c4e00c0..ec66c1e80 100755
+index 02c4e00c0..21f4e4047 100755
 --- a/bin/omarchy-theme-set
 +++ b/bin/omarchy-theme-set
 @@ -141,6 +141,13 @@ background_transition_uses_snapshots() {
@@ -950,7 +950,7 @@ index 02c4e00c0..ec66c1e80 100755
        shell_ipc shell applyTheme "$colors_payload" "$shell_payload" || true
      if [[ -f $OLD_BACKGROUND_SNAPSHOT ]]; then
        (sleep 3; rm -f "$OLD_BACKGROUND_SNAPSHOT") </dev/null >/dev/null 2>&1 9>&- &
-@@ -464,7 +478,14 @@ if [[ $THEME_HEADLESS != "1" && $OMARCHY_THEME_SKIP_BACKGROUND != "1" ]]; then
+@@ -464,7 +478,16 @@ if [[ $THEME_HEADLESS != "1" && $OMARCHY_THEME_SKIP_BACKGROUND != "1" ]]; then
    if choose_staged_theme_background; then
      # Reselecting the current theme cycles its background, which plays that
      # background's intro like any other background change.
@@ -960,9 +960,11 @@ index 02c4e00c0..ec66c1e80 100755
 +    # the shell reads the path asynchronously, so it can be left showing a path
 +    # that no longer exists (black desktop). Skip them entirely on niri and pass
 +    # the durable background files instead - which means no intro either, so the
-+    # niri guard joins the intro condition rather than replacing upstream's.
-+    if [[ ${XDG_CURRENT_DESKTOP:-} != niri && $PREVIOUS_THEME_NAME != "$THEME_NAME" ]] &&
-+      [[ $(readlink "$CURRENT_BACKGROUND_LINK") != "$CHOSEN_THEME_BACKGROUND" ]] &&
++    # niri guard joins upstream's intro condition rather than replacing it. Keep
++    # upstream's `||`: a same-theme cycle or a switch that lands on the same
++    # path still plays the next background's intro.
++    if [[ ${XDG_CURRENT_DESKTOP:-} != niri ]] &&
++      [[ $PREVIOUS_THEME_NAME != "$THEME_NAME" || $(readlink "$CURRENT_BACKGROUND_LINK") != "$CHOSEN_THEME_BACKGROUND" ]] &&
        [[ ! -f $HOME/.local/state/omarchy/toggles/background-intros-off ]] &&
        [[ $(hyprctl -j getoption animations:enabled 2>/dev/null | jq -r '.bool') == "true" ]]; then
        THEME_BACKGROUND_INTRO=$(omarchy-theme-bg-boot-intro --resolve-only "$STAGED_THEME_BACKGROUND")

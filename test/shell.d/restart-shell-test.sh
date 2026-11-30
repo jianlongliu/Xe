@@ -65,7 +65,16 @@ strays=${OMARCHY_TEST_QS_STRAYS:-/nonexistent}
 
 case " $* " in
   *' list '*)
-    [[ -f $strays ]] && jq -R -s -c 'split("\n") | map(select(length > 0) | split(" ") | {config_path: (.[0] + "/shell.qml"), pid: (.[1] | tonumber)})' "$strays"
+    if [[ -f $strays ]]; then
+      if [[ $* == *' -p '* ]]; then
+        config=$(awk '{for (i = 1; i <= NF; i++) if ($i == "-p") { print $(i + 1); exit }}' <<<"$*")
+        matches=$(jq -R -s -c --arg config "$config" 'split("\n") | map(select(length > 0) | split(" ") | select(.[0] == $config) | {config_path: (.[0] + "/shell.qml"), pid: (.[1] | tonumber)})' "$strays")
+        [[ $matches != "[]" ]] || exit 1
+        printf '%s\n' "$matches"
+      else
+        jq -R -s -c 'split("\n") | map(select(length > 0) | split(" ") | {config_path: (.[0] + "/shell.qml"), pid: (.[1] | tonumber)})' "$strays"
+      fi
+    fi
     ;;
   *' kill -p '*)
     if [[ $3 != "$OMARCHY_TEST_SESSION_PATH/shell" ]]; then

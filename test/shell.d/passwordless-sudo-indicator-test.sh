@@ -42,9 +42,9 @@ run_grant_flow TEST_STATUS=3 TEST_CONFIRM_STATUS=0
 after=$EPOCHSECONDS
 refresh_follows ' __enable [0-9]* 15$' || fail "timed enable must refresh the indicator after the grant changes"
 timer=$(grep '^systemd-run --user ' "$test_tmp/commands") || fail "timed enable must schedule an expiry refresh"
-timer_pattern="^systemd-run --user --quiet --collect --on-calendar=@([0-9]+) --timer-property=AccuracySec=1s -- $test_tmp/bin/omarchy-shell -q omarchy.indicators refresh$"
+timer_pattern="^systemd-run --user --quiet --collect( --setenv=OMARCHY_PATH=[^ ]+)? --on-calendar=@([0-9]+) --timer-property=AccuracySec=1s -- $test_tmp/bin/omarchy-shell -q omarchy.indicators refresh$"
 [[ $timer =~ $timer_pattern ]] || fail "unexpected expiry refresh timer: $timer"
-deadline=${BASH_REMATCH[1]}
+deadline=${BASH_REMATCH[2]}
 (( deadline >= before + 15 * 60 + 2 && deadline <= after + 15 * 60 + 2 )) || fail "expiry refresh must fire just after the wall-clock deadline"
 pass "timed enable refreshes now and on a wall-clock timer just after expiry"
 

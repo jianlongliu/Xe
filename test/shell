@@ -324,10 +324,12 @@ print_slowest() {
   done
   (( ${#rows[@]} > 0 )) || return 0
   printf '\nSlowest test files:\n'
+  # `head` closes the pipe early; pipefail would otherwise make the suite exit
+  # 141 after every test passed.
   printf '%s\n' "${rows[@]}" | sort -rn | head -n 10 | while read -r ms rel; do
     ms=$(( 10#$ms ))
     printf '  %6d.%02ds  %s\n' "$(( ms / 1000 ))" "$(( (ms % 1000) / 10 ))" "$rel"
-  done
+  done || true
 }
 
 if (( ${#failed[@]} > 0 )); then
