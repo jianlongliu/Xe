@@ -22,8 +22,8 @@
 
 | 插件 id | 版本 | kind | 上游 | 干什么 | 本地改动 |
 |---|---|---|---|---|---|
-| `meviusisback.ai-subs` | 1.4.2 | bar-widget | meviusisback/omarchy-ai-subs | 各家 AI 订阅的用量 / 余额 | 有 · §5.1 |
-| `ronald.input-sources` | 0.1.0 | bar-widget | ronaldlangeveld/omarchy-input-sources | fcitx5 输入源徽章 + 菜单 | 有 · §5.2 |
+| `meviusisback.ai-subs` | 1.4.2 | bar-widget | meviusisback/omarchy-ai-subs | 各家 AI 订阅的用量 / 余额 | 有 · 补丁已归档 |
+| `ronald.input-sources` | 0.1.0 | bar-widget | ronaldlangeveld/omarchy-input-sources | fcitx5 输入源徽章 + 菜单 | 有 · 补丁已归档 |
 | `jrmmhm.pocket` | 0.4.1 | bar-widget | jrmmhm/omarchy-pocket | 把不常用的 bar 部件收进抽屉 | 无 |
 | `io.github.claudsondouglas.arcdock` | 0.4.1 | service,panel | Claudson/arc.dock | macOS 式磨砂 dock（指针下放大，每 app 一格） | 无 · §5.6 |
 | `jianlongliu.arch-logo` | 1.0.0 | bar-widget | 自研（无 `clonedFrom`，源码 `home/.config/omarchy/plugins/jianlongliu.arch-logo/`） | Arch logo + 菜单 | 自研 · §5.5 |
@@ -62,8 +62,9 @@
 **bar 本体不走这条**（2026-10-04 起）：它是 shell 树里的 `omarchy.bar`，由 `niri.patch` 交付；
 真要退回"插件形态"，就照 §5.4 记的上游 URL 装插件并把 `bar.id` 改回去。
 
-装完**需要重放本地魔改的**见 `niri-port/plugin-patches/` 里那 4 个 patch（用法见该目录 README）：
-`meviusisback.ai-subs`、`ronald.input-sources`、`io.github.jeocrypto.launchpad`。
+装完**需要重放本地魔改的**见 `niri-port/plugin-patches/` 里那 2 个 patch（用法见该目录 README）：
+`io.github.jeocrypto.launchpad`；`jianlongliu.workspaces` 是自研 clone，补丁只作记录。
+`ronald.input-sources` / `meviusisback.ai-subs` 的补丁已归档到备份根。
 `jrmmhm.pocket` 与 `io.github.claudsondouglas.arcdock` **无本地改动**，装完即用。
 
 3 个自研的**不要**用 `plugin add`（它们没有 `.git`，也装不出正确 id）：
@@ -376,7 +377,7 @@ journalctl -t omarchy-shell --since "-10min" | tail -50
 | `~/.config/omarchy/shell.json` | 插件开关 + bar 布局 + 内联设置；**实际取值已进仓库** `home/.config/omarchy/shell.json` |
 | `~/.config/omarchy/shell.toml` | 字号 / 通透度（`[bar] icon-font` 要 `Style.qml` 白名单）；仓库 `home/.config/omarchy/shell.toml` |
 | `~/.config/omarchy/extensions/omarchy-menu.jsonc` | 菜单 override；仓库 `home/.config/omarchy/extensions/omarchy-menu.jsonc` |
-| `~/.config/omarchy/niri-port/plugin-patches/` | 第三方插件的本地魔改存档（4 个 patch + README） |
+| `~/.config/omarchy/niri-port/plugin-patches/` | 第三方插件的本地魔改存档（2 个 patch + README） |
 | `~/Projects/onarchi/.config/omarchy/plugins/jianlongliu.arch-logo/` | 自研插件源码正本（仓库 `home/.config/omarchy/plugins/` 下仅此一份） |
 | `~/Projects/onarchi/split-lock/` | `jianlongliu.split-lock` 源码正本 |
 | `docs/plugins.md` | 本文档正本 |
