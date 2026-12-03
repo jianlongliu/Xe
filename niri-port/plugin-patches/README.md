@@ -12,10 +12,9 @@ git apply --reverse --check ~/.config/omarchy/niri-port/plugin-patches/<id>.patc
 
 | Patch | What it changes |
 |---|---|
-| `io.github.jeocrypto.launchpad.patch` | `BackgroundEffect.blurRegion` on the Spotlight panel so niri frosts only the centered card; a `surface` colour derived from the theme's `lighter_background` instead of near-black `background` |
 | `jianlongliu.workspaces.patch` | Dynamic workspace pill count (`1..N` by occupancy, never below 2) |
 
-Patches for plugins no longer installed (`ronald.input-sources`, `meviusisback.ai-subs`,
+Patches for plugins no longer installed (`io.github.jeocrypto.launchpad`, `ronald.input-sources`, `meviusisback.ai-subs`,
 `yvonne.workspaces`, and the retired `charlieras262.floating-bar`) live in the backup root, not this
 live archive.
 

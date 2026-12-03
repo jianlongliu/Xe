@@ -24,7 +24,6 @@
 |---|---|---|---|---|---|
 | `meviusisback.ai-subs` | 1.4.2 | bar-widget | meviusisback/omarchy-ai-subs | 各家 AI 订阅的用量 / 余额 | 有 · 补丁已归档 |
 | `ronald.input-sources` | 0.1.0 | bar-widget | ronaldlangeveld/omarchy-input-sources | fcitx5 输入源徽章 + 菜单 | 有 · 补丁已归档 |
-| `jrmmhm.pocket` | 0.4.1 | bar-widget | jrmmhm/omarchy-pocket | 把不常用的 bar 部件收进抽屉 | 无 |
 | `io.github.claudsondouglas.arcdock` | 0.4.1 | service,panel | Claudson/arc.dock | macOS 式磨砂 dock（指针下放大，每 app 一格） | 无 · §5.6 |
 | `jianlongliu.arch-logo` | 1.0.0 | bar-widget | 自研（无 `clonedFrom`，源码 `home/.config/omarchy/plugins/jianlongliu.arch-logo/`） | Arch logo + 菜单 | 自研 · §5.5 |
 | `jianlongliu.workspaces` | 1.0.0 | bar-widget | 自研（clone of `omarchy.workspaces`） | 胶囊工作区 | 自研 · §5.5 |
@@ -34,12 +33,11 @@
 `$OMARCHY_PATH/shell/plugins/bar/`（`manifest.json` 是官方的 `id: omarchy.bar`），
 `~/.config/omarchy/shell.json` 的 `bar.id = omarchy.bar`，改动随 `niri.patch` 重放 —— 来源、验法与回退见 §5.4。
 
-当前 bar 布局（`~/.config/omarchy/shell.json` → `bar.layout`，2026-09-21 逐项核对）：
+当前 bar 布局（`~/.config/omarchy/shell.json` → `bar.layout`，2026-12-03 复核）：
 
-- 左：`jianlongliu.arch-logo` · `jianlongliu.workspaces` · `meviusisback.ai-subs`（Data 模式，默认显示 Command Code）
+- 左：`jianlongliu.arch-logo` · `jianlongliu.workspaces`
 - 中：`omarchy.indicators` · `omarchy.clock` · `omarchy.weather`
-- 右：`omarchy.tray`（hidden: `Fcitx`）· `jrmmhm.pocket` · `ronald.input-sources` · `omarchy.agents` ·
-  `omarchy.bluetooth` · `omarchy.network` · `omarchy.audio` · `omarchy.monitor` · `omarchy.power`
+- 右：`omarchy.tray`（hidden: `Fcitx`）· `flux` · `omarchy.keyboard-layout` · `omarchy.agents` · `omarchy.bluetooth` · `omarchy.network` · `omarchy.audio` · `omarchy.monitor` · `omarchy.power`
 
 **不在 `bar.layout` 里的三个顶层键**（别只照抄上面那张 bar 表）：
 
@@ -56,16 +54,16 @@
 |---|---|
 | `meviusisback.ai-subs` | `https://github.com/meviusisback/omarchy-ai-subs.git` |
 | `ronald.input-sources` | `https://github.com/ronaldlangeveld/omarchy-input-sources` |
-| `jrmmhm.pocket` | `https://github.com/jrmmhm/omarchy-pocket.git` |
 | `io.github.claudsondouglas.arcdock` | `https://github.com/claudsondouglas/arc.dock.git` |
 
 **bar 本体不走这条**（2026-10-04 起）：它是 shell 树里的 `omarchy.bar`，由 `niri.patch` 交付；
 真要退回"插件形态"，就照 §5.4 记的上游 URL 装插件并把 `bar.id` 改回去。
 
-装完**需要重放本地魔改的**见 `niri-port/plugin-patches/` 里那 2 个 patch（用法见该目录 README）：
-`io.github.jeocrypto.launchpad`；`jianlongliu.workspaces` 是自研 clone，补丁只作记录。
+装完**需要重放本地魔改的**只有 `niri-port/plugin-patches/jianlongliu.workspaces.patch`
+（用法见该目录 README）。`io.github.jeocrypto.launchpad`（Spotlight Apps）已于 2026-12-03
+移除，插件、bind、effect 和 patch 都已清理。
 `ronald.input-sources` / `meviusisback.ai-subs` 的补丁已归档到备份根。
-`jrmmhm.pocket` 与 `io.github.claudsondouglas.arcdock` **无本地改动**，装完即用。
+`io.github.claudsondouglas.arcdock` **无本地改动**，装完即用。
 
 3 个自研的**不要**用 `plugin add`（它们没有 `.git`，也装不出正确 id）：
 
@@ -249,14 +247,9 @@ journalctl -t omarchy-shell --since "-10min" | tail -50
   细节与两条走不通的路见功能调整卷 `docs/behavior.md` §8.17。
 - **本机 shell.json 条目**：`{ "id": "ronald.input-sources", "showSourceName": false }`（只留徽章，不显示源名）。
 
-### 5.3 `jrmmhm.pocket` —— bar 抽屉
+### 5.3 `jrmmhm.pocket` —— bar 抽屉（已移除）
 
-- **干什么**：把不常用的 bar 部件收进一个标记后面，指针过去滑出。
-- **配置**：`members`（string 逗号表或 JSON 数组，默认 `""`）= 被收进去的部件 id。
-  本机**没配 members**（空抽屉，只留标记）；要收的话在 shell.json 那个条目里写，例如
-  `{ "id": "jrmmhm.pocket", "members": ["omarchy.tailscale"] }`。
-  注意：成员必须和 pocket 在**同一个 section**，且 pocket 要放在成员的**外侧**。
-- 无本地改动。
+- **2026-12-03 移除**：插件已卸载，`shell.json` 的 bar 布局项和 live 插件目录均已清理；不再安装。
 
 ### 5.4 bar 本体 —— `omarchy.bar`（浮空实现已并进官方 bar 目录）
 

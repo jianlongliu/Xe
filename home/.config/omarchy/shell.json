@@ -41,18 +41,14 @@
           "id": "flux"
         },
         {
-          "id": "jrmmhm.pocket",
-          "members": "flux",
-          "pinned": ""
-        },
-        {
-          "id": "ronald.input-sources",
-          "showSourceName": false
+          "id": "omarchy.keyboard-layout"
         },
         {
           "id": "omarchy.agents",
           "providers": {
-            "commandcode": { "enabled": false }
+            "commandcode": {
+              "enabled": false
+            }
           }
         },
         {
@@ -90,9 +86,6 @@
   "plugins": [
     {
       "id": "jianlongliu.split-lock"
-    },
-    {
-      "id": "io.github.jeocrypto.launchpad"
     }
   ],
   "version": 1
