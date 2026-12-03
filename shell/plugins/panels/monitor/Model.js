@@ -117,18 +117,37 @@ function resolutionOptions(availableModes, width, height) {
   return options.reverse()
 }
 
-// Short pill label: the names people know (4K, 1440p), else the height.
-function resolutionLabel(resolution) {
+// Pill label: a full "W×H@Hz" when the row has room for it (at most two
+// choices); otherwise the compact names people know (4K, 1440p).
+function resolutionLabel(resolution, availableModes, compact) {
   var match = /^(\d+)x(\d+)$/.exec(String(resolution))
   if (!match) return String(resolution)
   var w = Number(match[1])
   var h = Number(match[2])
+  if (!compact) {
+    var rate = resolutionRefreshRate(resolution, availableModes)
+    return w + "×" + h + (rate > 0 ? "@" + rate + "Hz" : "")
+  }
   if (h >= 4320) return "8K"
   if (w >= 6000) return "6K"
   if (w >= 5120 && h >= 2880) return "5K"
   if (w >= 5120 && h >= 2160) return "5K2K"
   if (w >= 3840 && h >= 2160) return "4K"
   return h + "p"
+}
+
+// Highest refresh rate advertised for a resolution, rounded for the pill.
+function resolutionRefreshRate(resolution, availableModes) {
+  if (!availableModes || typeof availableModes.length !== "number") return 0
+  var prefix = resolution + "@"
+  var best = 0
+  for (var i = 0; i < availableModes.length; i++) {
+    var mode = String(availableModes[i])
+    if (mode.indexOf(prefix) !== 0) continue
+    var rate = parseFloat(mode.slice(prefix.length))
+    if (rate > best) best = rate
+  }
+  return best > 0 ? Math.round(best) : 0
 }
 
 // The refresh rates a display offers at its current resolution, slowest first:

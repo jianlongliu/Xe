@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
 import qs.Ui
@@ -86,6 +87,7 @@ Panel {
         scales: scales,
         scaleIndex: Model.matchingScaleIndex(scales, display.scale, display.width, display.height),
         resolutions: resolutions.length > 1 ? resolutions : [],
+        availableModes: display.availableModes,
         refreshes: Model.refreshOptions(display.availableModes, display.width, display.height),
         refreshRate: Number(display.refreshRate) || 0,
         specs: Model.displaySpecs(display, Commons.I18n.formatNumber)
@@ -1204,7 +1206,8 @@ Panel {
             foreground: root.bar.foreground
           }
 
-          // The pills only carry short names, so the exact mode sits by the header.
+          // The pills carry the exact mode; the header stays a plain section
+          // label.
           Column {
             visible: root.current !== null && root.current.resolutions.length > 0
             width: parent.width
@@ -1213,7 +1216,7 @@ Panel {
 
             Item {
               width: parent.width
-              implicitHeight: Math.max(resolutionHeader.implicitHeight, resolutionCurrent.implicitHeight)
+              implicitHeight: resolutionHeader.implicitHeight
 
               PanelSectionHeader {
                 id: resolutionHeader
@@ -1223,23 +1226,36 @@ Panel {
                 anchors.left: parent.left
                 anchors.verticalCenter: parent.verticalCenter
               }
+            }
 
-              Text {
-                id: resolutionCurrent
-                textFormat: Text.PlainText
-                text: root.current ? root.current.current.replace("x", "×") : ""
-                color: Qt.darker(root.bar.foreground, 1.4)
-                font.family: root.bar.fontFamily
-                font.pixelSize: Style.font.caption
-                font.bold: true
-                anchors.right: parent.right
-                anchors.rightMargin: Style.space(6)
-                anchors.verticalCenter: parent.verticalCenter
+            RowLayout {
+              id: resolutionRow
+              visible: root.current !== null && root.current.resolutions.length === 2
+              width: parent.width
+              spacing: Style.space(20)
+
+              Item { Layout.preferredWidth: 0 }
+
+              ResolutionPill {
+                Layout.fillWidth: true
+                Layout.minimumWidth: implicitWidth
+                resolution: root.current ? root.current.resolutions[0] : ""
+                resolutionIndex: 0
               }
+
+              ResolutionPill {
+                Layout.fillWidth: true
+                Layout.minimumWidth: implicitWidth
+                resolution: root.current ? root.current.resolutions[1] : ""
+                resolutionIndex: 1
+              }
+
+              Item { Layout.preferredWidth: 0 }
             }
 
             Grid {
               id: resolutionGrid
+              visible: root.current !== null && root.current.resolutions.length > 2
               width: parent.width
               columns: Math.max(1, root.current ? root.current.resolutions.length : 1)
               spacing: Style.spacing.xs
@@ -1493,11 +1509,13 @@ Panel {
     required property string resolution
     required property int resolutionIndex
 
-    text: Model.resolutionLabel(resolution)
+    text: Model.resolutionLabel(resolution,
+                               root.current ? root.current.availableModes : [],
+                               root.current ? root.current.resolutions.length > 2 : false)
     fontSize: Style.font.caption
     foreground: root.bar.foreground
     fontFamily: root.bar.fontFamily
-    horizontalPadding: Style.spacing.sm
+    horizontalPadding: Style.space(12)
     verticalPadding: Style.spacing.controlPaddingY
     bordered: true
 

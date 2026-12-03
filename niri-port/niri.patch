@@ -3300,11 +3300,71 @@ index c80c2e5c4..b9c806525 100644
        borderSpec: Border.surfaceSpec("popups", "border", Commons.Color.popups.border, Math.max(1, Style.space(2)))
        radius: Style.cornerRadius
        opacity: root.opened ? 1 : 0
+diff --git a/shell/plugins/panels/monitor/Model.js b/shell/plugins/panels/monitor/Model.js
+index d5fb5dda6..b81461552 100644
+--- a/shell/plugins/panels/monitor/Model.js
++++ b/shell/plugins/panels/monitor/Model.js
+@@ -117,12 +117,17 @@ function resolutionOptions(availableModes, width, height) {
+   return options.reverse()
+ }
+ 
+-// Short pill label: the names people know (4K, 1440p), else the height.
+-function resolutionLabel(resolution) {
++// Pill label: a full "W×H@Hz" when the row has room for it (at most two
++// choices); otherwise the compact names people know (4K, 1440p).
++function resolutionLabel(resolution, availableModes, compact) {
+   var match = /^(\d+)x(\d+)$/.exec(String(resolution))
+   if (!match) return String(resolution)
+   var w = Number(match[1])
+   var h = Number(match[2])
++  if (!compact) {
++    var rate = resolutionRefreshRate(resolution, availableModes)
++    return w + "×" + h + (rate > 0 ? "@" + rate + "Hz" : "")
++  }
+   if (h >= 4320) return "8K"
+   if (w >= 6000) return "6K"
+   if (w >= 5120 && h >= 2880) return "5K"
+@@ -131,6 +136,20 @@ function resolutionLabel(resolution) {
+   return h + "p"
+ }
+ 
++// Highest refresh rate advertised for a resolution, rounded for the pill.
++function resolutionRefreshRate(resolution, availableModes) {
++  if (!availableModes || typeof availableModes.length !== "number") return 0
++  var prefix = resolution + "@"
++  var best = 0
++  for (var i = 0; i < availableModes.length; i++) {
++    var mode = String(availableModes[i])
++    if (mode.indexOf(prefix) !== 0) continue
++    var rate = parseFloat(mode.slice(prefix.length))
++    if (rate > best) best = rate
++  }
++  return best > 0 ? Math.round(best) : 0
++}
++
+ // The refresh rates a display offers at its current resolution, slowest first:
+ // one per whole rate, since a 59.94 and a 60 are the same choice, keeping the
+ // exact rate the mode advertises, from 60Hz up. Offered only when one of them
 diff --git a/shell/plugins/panels/monitor/Panel.qml b/shell/plugins/panels/monitor/Panel.qml
-index c38ad72cc..6f8385803 100644
+index c38ad72cc..e4fb8d9f0 100644
 --- a/shell/plugins/panels/monitor/Panel.qml
 +++ b/shell/plugins/panels/monitor/Panel.qml
-@@ -695,6 +695,12 @@ Panel {
+@@ -1,5 +1,6 @@
+ import QtQuick
+ import QtQuick.Controls
++import QtQuick.Layouts
+ import Quickshell
+ import Quickshell.Io
+ import qs.Ui
+@@ -86,6 +87,7 @@ Panel {
+         scales: scales,
+         scaleIndex: Model.matchingScaleIndex(scales, display.scale, display.width, display.height),
+         resolutions: resolutions.length > 1 ? resolutions : [],
++        availableModes: display.availableModes,
+         refreshes: Model.refreshOptions(display.availableModes, display.width, display.height),
+         refreshRate: Number(display.refreshRate) || 0,
+         specs: Model.displaySpecs(display, Commons.I18n.formatNumber)
+@@ -695,6 +697,12 @@ Panel {
    Process {
      id: stateProc
      command: ["omarchy-monitor-state"]
@@ -3317,6 +3377,89 @@ index c38ad72cc..6f8385803 100644
      onRunningChanged: {
        if (running) {
          root.readAfterActions = root.actionsDone
+@@ -1198,7 +1206,8 @@ Panel {
+             foreground: root.bar.foreground
+           }
+ 
+-          // The pills only carry short names, so the exact mode sits by the header.
++          // The pills carry the exact mode; the header stays a plain section
++          // label.
+           Column {
+             visible: root.current !== null && root.current.resolutions.length > 0
+             width: parent.width
+@@ -1207,7 +1216,7 @@ Panel {
+ 
+             Item {
+               width: parent.width
+-              implicitHeight: Math.max(resolutionHeader.implicitHeight, resolutionCurrent.implicitHeight)
++              implicitHeight: resolutionHeader.implicitHeight
+ 
+               PanelSectionHeader {
+                 id: resolutionHeader
+@@ -1217,23 +1226,36 @@ Panel {
+                 anchors.left: parent.left
+                 anchors.verticalCenter: parent.verticalCenter
+               }
++            }
+ 
+-              Text {
+-                id: resolutionCurrent
+-                textFormat: Text.PlainText
+-                text: root.current ? root.current.current.replace("x", "×") : ""
+-                color: Qt.darker(root.bar.foreground, 1.4)
+-                font.family: root.bar.fontFamily
+-                font.pixelSize: Style.font.caption
+-                font.bold: true
+-                anchors.right: parent.right
+-                anchors.rightMargin: Style.space(6)
+-                anchors.verticalCenter: parent.verticalCenter
++            RowLayout {
++              id: resolutionRow
++              visible: root.current !== null && root.current.resolutions.length === 2
++              width: parent.width
++              spacing: Style.space(20)
++
++              Item { Layout.preferredWidth: 0 }
++
++              ResolutionPill {
++                Layout.fillWidth: true
++                Layout.minimumWidth: implicitWidth
++                resolution: root.current ? root.current.resolutions[0] : ""
++                resolutionIndex: 0
+               }
++
++              ResolutionPill {
++                Layout.fillWidth: true
++                Layout.minimumWidth: implicitWidth
++                resolution: root.current ? root.current.resolutions[1] : ""
++                resolutionIndex: 1
++              }
++
++              Item { Layout.preferredWidth: 0 }
+             }
+ 
+             Grid {
+               id: resolutionGrid
++              visible: root.current !== null && root.current.resolutions.length > 2
+               width: parent.width
+               columns: Math.max(1, root.current ? root.current.resolutions.length : 1)
+               spacing: Style.spacing.xs
+@@ -1487,11 +1509,13 @@ Panel {
+     required property string resolution
+     required property int resolutionIndex
+ 
+-    text: Model.resolutionLabel(resolution)
++    text: Model.resolutionLabel(resolution,
++                               root.current ? root.current.availableModes : [],
++                               root.current ? root.current.resolutions.length > 2 : false)
+     fontSize: Style.font.caption
+     foreground: root.bar.foreground
+     fontFamily: root.bar.fontFamily
+-    horizontalPadding: Style.spacing.sm
++    horizontalPadding: Style.space(12)
+     verticalPadding: Style.spacing.controlPaddingY
+     bordered: true
+ 
 diff --git a/shell/plugins/panels/power/Panel.qml b/shell/plugins/panels/power/Panel.qml
 index 7d8528d48..f540b1404 100644
 --- a/shell/plugins/panels/power/Panel.qml

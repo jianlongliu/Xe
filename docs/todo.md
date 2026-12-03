@@ -39,7 +39,7 @@
 
 ## 本机卫生项
 
-- **`KeyboardPanel.qml:12` 文件头注释仍是旧语义**（写着 “brief Exclusive prime followed by OnDemand”；功能行 177 已是常驻 `Exclusive`）。修注释后要重导 `niri.patch`（当前 59 文件 / 176 hunk / 3909 行、md5 `c1ac5eeb4653d1f5b8614962fda73fcd`），并同步 `upstream.md` §8.33、`local-overrides.md`、`plugins.md` 的数字。2026-11-29 记，用户要求下次再改。
+- **`KeyboardPanel.qml:12` 文件头注释仍是旧语义**（写着 “brief Exclusive prime followed by OnDemand”；功能行 177 已是常驻 `Exclusive`）。修注释后要重导 `niri.patch`（当前 62 文件 / 187 hunk / 4096 行、md5 `184430cc275cda5fcdae1b6fd8494137`；2026-12-04 已重导一次），并同步 `upstream.md` §8.33、`local-overrides.md`、`plugins.md` 的数字。2026-11-29 记，用户要求下次再改。
 
 - **机器 ↔ 仓库剩下的 2 份差异**（2026-10-30 复核：`~/bin/omarchy-update` 与
   `omarchy-sleep-lock.service` 已收口一致）：`~/.config/systemd/user/` 下的

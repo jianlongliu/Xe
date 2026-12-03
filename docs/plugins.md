@@ -267,8 +267,8 @@ journalctl -t omarchy-shell --since "-10min" | tail -50
   shell.json 里，所以不靠它。
 - **交付 = `niri.patch`**：bar 的改动全在覆盖层里，随 `~/bin/omarchy-niri-repatch` 重放 ——
   `Bar.qml`（16 hunk）、`README.md`、`widgets/{ActiveWindow,KeyboardLayout,Tray}.qml`，外加两个新文件
-  `LICENSE`/`UPSTREAM.md`（两个 sidecar；2026-11-29 起已收进补丁）。整份补丁现在是 **59 文件 / 176 hunk / 3909 行**，md5
-  `c1ac5eeb4653d1f5b8614962fda73fcd`（2026-11-29 第十五次导出：`shell/Ui/KeyboardPanel.qml` 在 niri 下保持 `Exclusive`，消除 40ms 焦点弹跳；此前 2026-11-25 为 51 文件 / 138 hunk / 3385 行、md5 `adce67e8…`；旧版本用 `git log --follow -- niri-port/niri.patch` 查）。
+  `LICENSE`/`UPSTREAM.md`（两个 sidecar；2026-11-29 起已收进补丁）。整份补丁现在是 **62 文件 / 187 hunk / 4096 行**，md5
+  `184430cc275cda5fcdae1b6fd8494137`（2026-12-04 重导：Display 面板 pill 全模式标签 + 等宽 segmented control（A=B=C=20px，居中）+ 隐藏右侧当前模式，新增 `shell/plugins/panels/monitor/Model.js`；此前 2026-11-29 为 59/176/3909、md5 `c1ac5eeb…`；旧版本用 `git log --follow -- niri-port/niri.patch` 查）。
   `Bar.qml` 那 16 个 hunk 就是浮空全套：`floatGap`/`cornerRadius` 读取、boot reveal（`PanelWindow.visible`
   开关，加载期整块不上屏，见 `docs/visual.md` 第 33 条）、霜化内缩 2px（`barBlurAnchor` 的
   `anchors.margins: 2` + `radius: effectiveCornerRadius - 2`，见 §8 第 44 条）、加载期底部 `Thinking…`
