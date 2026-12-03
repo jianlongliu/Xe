@@ -27,6 +27,7 @@
 | 4 | **单窗口方形比例** | niri **没有 aspect 约束**，最近的是列宽（`default-column-width` / window-rule 定宽）⇒ 效果是"定宽" | 动手前先定口径：要**正方**，还是只要"别太宽" |
 | 5 | **夜灯 / 色温：等 niri 修 gamma** | 等 niri 上游支持可用的 `zwlr_gamma_control_v1` 实现；本地不做软件暖色遮罩 | **2026-11-19 实测**：niri 26.04 的 gamma-control 在 eDP-1 上直接 `failed()`；`wlsunset -t 4000 -T 4001` 起得来但报 `gamma control of output eDP-1 failed`，不生效。`gammastep` 未装；拍板等 niri 修 gamma，软件遮罩会污染截图且不是真色温 |
 | 7 | **把三条自定义时序塞进注入 EDID**（让它们成为内核原生模式，少依赖自定义 modeline） | 改 `/usr/lib/firmware/edid/CSO1411.bin`（先备份）→ `pkexec mkinitcpio -P` → 重启；试件已备好（`~/.local/state/omarchy/edid-trial/trial-2.bin` = 合法重排 + 三条 CTA DTD，本地校验通过） | 起因：用户以为"四档分辨率就在注入件里"，2026-09-26 复核**不成立**（件里只有 DTD1 4K + 一条被内核丢弃的 DTD2）。**收益有限** —— 档位靠 modeline 注入已经能上屏；且 EDID 是承重墙、验证必须走重启。`debugfs edid_override` 热验**不通**（eDP 不重探测，试完）。见 `local-overrides.md` §5 第 16 条 |
+| 12 | **安装/更新的 busy spinner（锦上添花，暂缓）** | 只在 `omarchy-launch-floating-terminal-with-presentation` 运行时显示一个不定态 spinner（复用 weather panel 的 `󰦖` + `RotationAnimator`，`Style.duration(800)`，reduce-motion 停），结束消失；**不做进度条、不常驻**。状态源：presentation wrapper 的 PID 文件；位置 / 是否叠在现有 update/agents 图标上待定 | 2026-12-03 用户评价“帮助不大，属于锦上添花”，先记待做；实验分支 `experiment/ui-ux`；beam v0 已否决并清理 |
 
 ## 2026-10-28 上游 FF 之后新增
 
