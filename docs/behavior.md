@@ -598,7 +598,7 @@ Omarchy 有两层配置，只有层1在 niri 上真正生效：
    `.desktop` 的 `Exec=`，niri 看到的是 Wayland surface，框架不影响启动——只要 `.desktop` 合法、
    应用自身能跑 Wayland/X11 即可（个别 Qt 应用若不能自动探测 Wayland，需 `QT_QPA_PLATFORM=wayland`，
    那是应用自身行为，不是菜单启动链的问题）。改动已追加进 `niri-port/niri.patch`
-   （reverse-check 通过），重启 Quickshell 生效；已推到 `github.com/jianlongliu/onarchi`。
+   （reverse-check 通过），重启 Quickshell 生效；已推到 `github.com/jianlongliu/Xe`。
    - **Zen 强制走 Wayland（2026-08-27）**：菜单拉起 Zen 经 `gtk-launch zen-browser.desktop`，
      原 `.desktop` 的 `Exec=zen-browser %u` 无 Wayland 标志，在 niri 上会落到 XWayland
      （实测 XWayland 进程一直在跑）。已在用户级 `~/.local/share/applications/zen-browser.desktop`
@@ -978,7 +978,7 @@ Omarchy 有两层配置，只有层1在 niri 上真正生效：
       **触后 2 分钟稳在 80%（未越过到 79%）**——正是缺刹车时不会发生的事。④`systemd-analyze verify`
       两个单元 0 错（**这个命令值得当单元 lint 用**：它抓到我把 `ConditionPathExists` 写进了 `[Service]`）。
       ⑤契约测试 **47 检查全绿**（假 sysfs，不碰真硬件；含 SIGKILL 缺口那条，如实断言而非假装闭合）。
-    - **回退**：`pkexec bash ~/Projects/onarchi/battery-care/install.sh --remove`（先 disarm 再删）。
+    - **回退**：`pkexec bash ~/Projects/Xe/battery-care/install.sh --remove`（先 disarm 再删）。
       **改仓库后必须重跑 `install.sh`**（装的是 root 属主真副本，不是指回用户可写树的软链——同 §5 那条理由），
       `omarchy update` 不会刷新它。暂停：`touch /etc/omarchy-battery-care-off && systemctl restart omarchy-battery-care`。
     - **写脚本时踩到的坑（可复用）**：`$(<file 2>/dev/null || true)` **恒为空**——`|| true` 破坏了 bash 的

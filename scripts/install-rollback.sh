@@ -6,7 +6,7 @@
 #   ./scripts/install-rollback.sh snapshot
 #   ./install.sh --hyprctl=rust
 #   # if the shell/desktop is broken, from a TTY:
-#   bash ~/Projects/onarchi/scripts/install-rollback.sh restore
+#   bash ~/Projects/Xe/scripts/install-rollback.sh restore
 #
 # Scope: ~/bin entries install.sh owns, shell.json, the jianlongliu.* plugins,
 # the two hooks dirs, the two systemd units + their wants links, and the

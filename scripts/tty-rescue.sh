@@ -12,7 +12,7 @@
 set -u
 
 HOME_DIR=${HOME:-$(getent passwd "$(id -u)" | cut -d: -f6)}
-REPO=${REPO:-$HOME_DIR/Projects/onarchi}
+REPO=${REPO:-$HOME_DIR/Projects/Xe}
 BIN=$HOME_DIR/bin
 OMARCHY=$HOME_DIR/.local/share/omarchy
 OVERLAY=$HOME_DIR/.config/omarchy/niri-port

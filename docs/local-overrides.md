@@ -60,12 +60,12 @@
 
 ---
 
-## 1. 仓库内（随 git 走：`~/Projects/onarchi`）
+## 1. 仓库内（随 git 走：`~/Projects/Xe`）
 
 | 路径 | 内容 | 生效方式 |
 |---|---|---|
 | `shell/` | 移植后的 Omarchy Quickshell 源码（层 1） | `install.sh` 把覆盖层 `git apply` 进 `$OMARCHY_PATH`（幂等），或手工 `~/bin/omarchy-niri-repatch` |
-| `port-bin/*`（PATH-first 垫片） | `hyprctl`、`uwsm-app`、`materal-update`、`omarchy-update`、`omarchy-niri-system`、`omarchy-niri-apply-theme`、`omarchy-niri-repatch`、`omarchy-picker-warmup`、`omarchy-display-text-size`、`omarchy-powerprofiles-{list,set}`、`omarchy-sleep-lock-start`、`omarchy-launch-screensaver`、`omarchy-avatar` | `install.sh` 拷进 `~/bin`（PATH-first） |
+| `port-bin/*`（PATH-first 垫片） | `hyprctl`、`uwsm-app`、`materal-update`、`omarchy-update`、`omarchy-show-logo`、`omarchy-niri-system`、`omarchy-niri-apply-theme`、`omarchy-niri-repatch`、`omarchy-picker-warmup`、`omarchy-display-text-size`、`omarchy-powerprofiles-{list,set}`、`omarchy-sleep-lock-start`、`omarchy-launch-screensaver`、`omarchy-avatar` | `install.sh` 拷进 `~/bin`（PATH-first） |
 | `niri-port/niri.patch` + `Niri.qml` + `plugins/blurwallpaper` | 覆盖层，挺过 `omarchy update` | `~/bin/omarchy-niri-repatch`（幂等） |
 | `niri-port/plugin-patches/` | 2 个当前补丁（第三方 `io.github.jeocrypto.launchpad` + clone `jianlongliu.workspaces`；`ronald.input-sources` / `meviusisback.ai-subs` 的补丁已归档到备份根；**bar 那条 2026-10-04 已退役**，浮空 bar 的改动并进 `niri-port/niri.patch`，见 `docs/plugins.md` §5.4）（+ README 说明怎么生成/怎么重放） | 手工 `git apply`（无自动重放器） |
 | `scripts/kdl-sync.sh`、`scripts/local-files-sync.sh` | 机器 ↔ 仓库的对账：前者比 `home/.config/niri/*.kdl`（家目录占位符），后者比 `home/.config/`（除 niri）+ `split-lock/ir-light`（逐字节） | 各自直接跑；不在本机则 `skip` |
@@ -76,7 +76,7 @@
 | `niri-config/omarchy.kdl.template` + `shell.json` 示例 | niri 侧接线 | `install.sh` 会渲染成 `~/.config/niri/omarchy.kdl` 并拷 `shell.json`（**仅当不存在**）；**本机没走这条** —— 用的是模块化拆分，`config.kdl` 直接 include `{input,monitor,layout,window-rules,effects,binds}.kdl`，`omarchy.kdl` 不存在 |
 | `hooks/post-update.d/10-niri-repatch`、`hooks/theme-set.d/{10-niri-border,20-materal}` | 上游真身的 post-update 阶段重放覆盖层；换主题写边框渐变 | 上游钩子机制调用；本机更新垫片不触发 post-update |
 | `split-greeter/`、`split-lock/` | 自研登录器与锁屏，各带 `install.sh` + `tests/` | `sudo ./install.sh`（split-greeter 不碰 `config.toml`，最后一步手工） |
-| `battery-care/` | **omarchy-battery-care 的源件**（`omarchy-battery-care` 脚本 + `omarchy-battery-care{,-sleep}.service` + `install.sh` + `README.md` + `tests/`）：把"停在充电阈值之上"的电自动放回 STOP，见 §8 第 47 条 | `pkexec bash ~/Projects/onarchi/battery-care/install.sh`（装成 root 属主真副本；`--remove` 卸）；**改仓库后必须重跑 `install.sh`**（`omarchy update` 不刷新它） |
+| `battery-care/` | **omarchy-battery-care 的源件**（`omarchy-battery-care` 脚本 + `omarchy-battery-care{,-sleep}.service` + `install.sh` + `README.md` + `tests/`）：把"停在充电阈值之上"的电自动放回 STOP，见 §8 第 47 条 | `pkexec bash ~/Projects/Xe/battery-care/install.sh`（装成 root 属主真副本；`--remove` 卸）；**改仓库后必须重跑 `install.sh`**（`omarchy update` 不刷新它） |
 | `default/omarchy/omarchy-menu.jsonc` | `install.package`/`install.aur`/`remove.package` 的 `xdg-terminal-exec` 回退 | 随仓库/覆盖层 |
 | `docs/` | `INSTALL{,.zh}.md` + **主文档 `omarchy-on-niri-port.md`（当前事实 + 映射表）** + 模块卷 `visual/behavior/plugins/shims/upstream/migration/lock/local-overrides`（编号沿用原号），**正本就在 `docs/`** | 直接改 `docs/`，无第二副本 |
 
@@ -305,7 +305,7 @@
 | `/etc/sudoers.d/omarchy-theme-browser` | 上游那条 NOPASSWD 规则，逐字照抄（`%wheel … NOPASSWD: /usr/bin/omarchy-theme-set-browser-policy` + 六个 `[0-9a-f]`）：菜单换主题时没有终端承接密码提示，而本机**没有可用的 polkit agent UI**（见下一条的更正：壳层注册了 agent，但认证实际失败 ⇒ `pkexec` 只在认证缓存热着时才过）⇒ 不放行就等于浏览器主题色永远不更新。装前 `pkexec visudo -cf <源件>` 验过 parsed OK，装后模式 0440 root:root | `pkexec rm /etc/sudoers.d/omarchy-theme-browser`（**改前本机没有这个文件**）。⚠ 同目录 `fprint-timer` 权限不是 0440（sudo 会整份忽略它）—— 与本条无关，别顺手改 |
 | `/etc/polkit-1/rules.d/49-tlp.rules` | **放行 `/usr/bin/tlp` 的 pkexec**（2026-09-26 装，为电池面板新增的 CHARGE LIMIT 档位写入，见 `behavior.md` §8 第 38 条）：`org.freedesktop.policykit.exec` + `action.lookup("program") == "/usr/bin/tlp"` + `subject.isInGroup("wheel")` → `polkit.Result.YES`。**rule 窄到只认这一个程序**。为什么必须放行：本机从终端裸跑 `pkexec`（无匹配规则）会**永久挂住**（`exit=124`，polkitd 记 `FAILED to authenticate … unix-process:unknown`）；放行之后每次调用仍要付 **1.7–4.5 s 的 polkit 握手**（`tlp` 本体只 87 ms，所以慢的是握手不是 TLP），面板为此做了乐观高亮。⚠ **更正旧结论**：`journalctl -t omarchy-shell` 里有 `omarchy polkit agent registered` ⇒ 壳层**确实注册了自己的 polkit agent**（旧稿写"本机没有 polkit agent"是不准的）；但它实测 `FAILED to authenticate`（弹不出可用密码框），所以"得靠规则/缓存"这个结论不变。⚠ 诊断坑：**polkit 127 不认 `pkexec`/polkitd 的 `--debug`**（正确是 `--log-level=debug`），加错曾把 polkitd 拖进 `start-limit-hit` 重启循环，且无免密 sudo 时自己撤不掉 | `pkexec rm /etc/polkit-1/rules.d/49-tlp.rules`（**改前本机没有这个文件**；本机 `/etc/polkit-1/rules.d/` 下原有的是别的规则）。删掉后充电档位按钮会卡住不返回，面板其余功能不受影响 |
 | `/usr/bin/omarchy-setup-security-paru` | **paru 开关的 root 半身**（2026-09-27 装，见 `behavior.md` §8 第 39 条）：`omarchy-setup-security-paru` 是**一身两半**的脚本（按 `EUID` 分），用户那份在 `~/bin`（`port-bin/` 产物）；这份是它的 **root 属主副本**（`install -m 0755 -o root -g root ~/bin/omarchy-setup-security-paru /usr/bin/omarchy-setup-security-paru`）——**不是指回用户可写树的软链**（理由同上一行：规则放行的路径若能被普通用户改写就等于无密码 root）。root 半身只认 `--enable`/`--disable` 两个参数，`chmod` 的目标写死 `/usr/bin/paru`、`PATH` 钉死在系统目录，参数形状在 root 侧再校验一遍（**polkit 规则不能按 argv 过滤**） | `pkexec rm /usr/bin/omarchy-setup-security-paru`（**改前 `/usr/bin` 里只有主题那一个 omarchy 文件**）。⚠ 脚本改了要重跑同一条 `install`，`omarchy update` 不会刷新它 |
-| `/usr/local/sbin/omarchy-battery-care`、`/etc/systemd/system/omarchy-battery-care{,-sleep}.service`、`/usr/local/share/omarchy-battery-care/README.md` | **把"停在充电阈值之上"的电自动放回 STOP**（2026-10-17 装，见 `behavior.md` §8 第 47 条；源件＝仓库 `battery-care/`，`install.sh` 装）：常驻循环**就是放电的刹车**——`force-discharge` **不会**在 `charge_control_end_threshold` 自己停（阈值只在 `auto` 模式生效；ThinkPad 走 ACPI `BDSS` 不传阈值），没刹住会插着电放到 0%。闸门＝阈值本身：只在 STOP 落在保护带 50–80 内才动，所以点 Full(95–100) 自动让路。**装的是 root 属主真副本**（`install -D -o root -g root`），不是软链 | `pkexec bash ~/Projects/onarchi/battery-care/install.sh --remove`（**会先 disarm 再删**）。⚠ **改仓库后必须重跑 `install.sh`**，`omarchy update` 不会刷新它。暂停用 `touch /etc/omarchy-battery-care-off` + `systemctl restart omarchy-battery-care`（单元带同名 `ConditionPathExists=`） |
+| `/usr/local/sbin/omarchy-battery-care`、`/etc/systemd/system/omarchy-battery-care{,-sleep}.service`、`/usr/local/share/omarchy-battery-care/README.md` | **把"停在充电阈值之上"的电自动放回 STOP**（2026-10-17 装，见 `behavior.md` §8 第 47 条；源件＝仓库 `battery-care/`，`install.sh` 装）：常驻循环**就是放电的刹车**——`force-discharge` **不会**在 `charge_control_end_threshold` 自己停（阈值只在 `auto` 模式生效；ThinkPad 走 ACPI `BDSS` 不传阈值），没刹住会插着电放到 0%。闸门＝阈值本身：只在 STOP 落在保护带 50–80 内才动，所以点 Full(95–100) 自动让路。**装的是 root 属主真副本**（`install -D -o root -g root`），不是软链 | `pkexec bash ~/Projects/Xe/battery-care/install.sh --remove`（**会先 disarm 再删**）。⚠ **改仓库后必须重跑 `install.sh`**，`omarchy update` 不会刷新它。暂停用 `touch /etc/omarchy-battery-care-off` + `systemctl restart omarchy-battery-care`（单元带同名 `ConditionPathExists=`） |
 | `/etc/polkit-1/rules.d/49-paru.rules` | **放行 `/usr/bin/omarchy-setup-security-paru` 的 pkexec**（2026-09-27 装，见 `behavior.md` §8 第 39 条；**源件已入档**：仓库 `etc/polkit-1/rules.d/49-paru.rules`，同日起 `49-tlp.rules` 也在那儿入档，`/tmp` 那份是易失的）：`org.freedesktop.policykit.exec` + `action.lookup("program") == "/usr/bin/omarchy-setup-security-paru"` + `subject.isInGroup("wheel")` → `polkit.Result.YES`。**刻意没放行 `/usr/bin/chmod`**：vantage 原实现是 `pkexec chmod ±x /usr/bin/paru`，那等于要求放行 chmod 本体（wheel 无密码改任意文件权限 ⇒ `chmod u+s` 就地提权），所以换成"root 属主 helper + 只放行该 helper 这一个 program" | `pkexec rm /etc/polkit-1/rules.d/49-paru.rules`（**改前本机没有这个文件**）。删掉后点菜单里的 Paru 开关会报 `Failed to change paru's permissions.`；脚本自己的 `--status`/`--enabled` 查询不受影响（菜单的勾选状态照旧显示）。⚠ **`/etc/polkit-1/rules.d` 是 `750 root:polkitd`** ⇒ 普通用户 `[ -e <某规则> ]` 永远为假，**别拿它当"文件不存在"的证据**（要确认装没装得用 `sudo ls -l`，或看目录 mtime 变没变） |
 | `/usr/bin/omarchy-sudo-passwordless` | **临时免密 sudo 的 root 半身**（2026-11-05 装，2026-11-19 启用；源件 `$OMARCHY_PATH/bin/omarchy-sudo-passwordless`）：脚本把 `INSTALLED_SELF` 写死为 `/usr/bin/omarchy-sudo-passwordless`，提权与到期定时器都走这个绝对路径；`$OMARCHY_PATH` 是 dev-link 的用户可写树，不能直接把该路径指过去。这里是 root 属主真实副本（`install -m 0755 -o root -g root`），**不是软链** | `pkexec rm /usr/bin/omarchy-sudo-passwordless`。**上游改脚本后要重跑同一条 `install`**，`omarchy update` 不会刷新它 |
 | `/usr/bin/omarchy-security-functions` | **同一套提权入口的共享库**（2026-11-19 装）：`omarchy-sudo-passwordless` 在 `source "${security_entrypoint%/*}/omarchy-security-functions"` 处加载同目录副本；缺它脚本在提权前就 `exit 126`（这是 2026-11-19 之前的真实失败点）。root 属主真实副本，非软链 | `pkexec rm /usr/bin/omarchy-security-functions`；上游改库后重跑 `install` |
@@ -365,14 +365,14 @@
 ```bash
 # 重生成（在 $OMARCHY_PATH 里跑；路径表取自旧 patch）
 cd ~/.local/share/omarchy
-git diff -- $(grep '^diff --git' ~/Projects/onarchi/niri-port/niri.patch | sed 's|.* b/||') > /tmp/niri.patch
+git diff -- $(grep '^diff --git' ~/Projects/Xe/niri-port/niri.patch | sed 's|.* b/||') > /tmp/niri.patch
 git apply --reverse --check /tmp/niri.patch                            # 必须通过
-cp /tmp/niri.patch ~/Projects/onarchi/niri-port/niri.patch     # 仓库正本
+cp /tmp/niri.patch ~/Projects/Xe/niri-port/niri.patch     # 仓库正本
 cp /tmp/niri.patch ~/.config/omarchy/niri-port/niri.patch              # 重放用覆盖层；两份必须同 md5
 ~/bin/omarchy-niri-repatch                                            # 应回 "already applied"
 ```
 
-- **2026-10-05 补上一次两份漂移**：覆盖层 `~/.config/omarchy/niri-port/niri.patch` 曾停在 2026-10-04 11:02 的 27 文件 / 82 hunk 版（md5 `cdc361f9…`），而仓库正本当天 17:35 已到 33 文件 / 105 hunk（`2cea1e95…`）—— 本节当时写的"两份必须同 md5"是**假话**，`omarchy-niri-repatch` 会照那份旧的重放、把 `shell/plugins/bar/` 那 6 个路径丢掉（bar 退回上游内置那份）。**验法**：`md5sum ~/Projects/onarchi/niri-port/niri.patch ~/.config/omarchy/niri-port/niri.patch` 同值，且 `cd $OMARCHY_PATH && git apply --reverse --check ~/.config/omarchy/niri-port/niri.patch` 通过。本次两份一起写成 **33 文件 / 106 hunk / 3022 行、md5 `bcb5aca36ace33d829c6773da7026801`**（该 md5 于 2026-10-05 又被 §8 第 45 条那版超过一次：`shell/plugins/menu/Menu.qml` 的投影 alpha 按 bar 实测剖面重标，行数 3016→3022、hunk 数不变）。
+- **2026-10-05 补上一次两份漂移**：覆盖层 `~/.config/omarchy/niri-port/niri.patch` 曾停在 2026-10-04 11:02 的 27 文件 / 82 hunk 版（md5 `cdc361f9…`），而仓库正本当天 17:35 已到 33 文件 / 105 hunk（`2cea1e95…`）—— 本节当时写的"两份必须同 md5"是**假话**，`omarchy-niri-repatch` 会照那份旧的重放、把 `shell/plugins/bar/` 那 6 个路径丢掉（bar 退回上游内置那份）。**验法**：`md5sum ~/Projects/Xe/niri-port/niri.patch ~/.config/omarchy/niri-port/niri.patch` 同值，且 `cd $OMARCHY_PATH && git apply --reverse --check ~/.config/omarchy/niri-port/niri.patch` 通过。本次两份一起写成 **33 文件 / 106 hunk / 3022 行、md5 `bcb5aca36ace33d829c6773da7026801`**（该 md5 于 2026-10-05 又被 §8 第 45 条那版超过一次：`shell/plugins/menu/Menu.qml` 的投影 alpha 按 bar 实测剖面重标，行数 3016→3022、hunk 数不变）。
 - 重生成会**顺带刷新每个块的 `index <a>..<b>` 缩写哈希**（git 默认缩写长度随仓库对象数/版本变，2026-09-30 这次从 7 位变 8 位）⇒ 即使只加一个文件，patch 的 diff 也可能显示几百行变化，属噪声；判断"有没有混进无关改动"要按**每个块的 hunk 数 + 逐块内容**比，别只看 `git diff --stat`。
 
 - **仓库 `default/`、`shell/`、`bin/` 下那批"被补丁覆盖的文件"副本不是机器镜像**（2026-09-23 逐字节核：22 个里只有 9 个与机器一致，13 个不同。例：`shell/plugins/menu/Menu.qml` 少机器上的 `_BackgroundEffect` 导入与 jsonc 自愈重试、`shell/plugins/bar/Bar.qml` 少插件注册表兜底；反向也有——仓库那份 `omarchy-menu.jsonc` 比机器少 4 条 agent 行，`setup.*` 还指回根 `config.kdl`，而机器/文档都是拆分的 `monitor.kdl`/`binds.kdl`/`input.kdl`）。⇒ **改这类文件一律改机器工作区**再按上面配方重生成，编辑器/`git show` 里那份仓库副本只能当旧快照看，**别 `cp` 仓库→机器**（会把机器上的 port 增补和上游新行一起抹掉）；要更新仓库副本就按机器真身同步（2026-09-23 已把 `default/omarchy/omarchy-menu.jsonc` 这样同步，并带上头像 3 行；其余 13 个尚未同步，属已知欠账）。
@@ -616,7 +616,7 @@ cp /tmp/niri.patch ~/.config/omarchy/niri-port/niri.patch              # 重放�
       ③ `x11-ssh-askpass` 装在 `/usr/lib/ssh/` 而**不是** `/usr/bin/`，按 `pacman -Ql` 之外的习惯路径写会找不到；
       `gcr4-ssh-askpass` 明确拒绝直接运行（"this program is not meant to be run directly"）。
       **用户原话「以前就是让我按手指」** ⇒ 真终端里 PAM 链路本来正常，那个"卡"是菜单路径特有的等待，
-      不该用改垫片的方式绕。**回退方式**：`cp ~/Projects/onarchi/port-bin/omarchy-update ~/bin/omarchy-update`
+      不该用改垫片的方式绕。**回退方式**：`cp ~/Projects/Xe/port-bin/omarchy-update ~/bin/omarchy-update`
       （现在这份就是原版，`grep -c 'authorize_update\|ASKPASS'` 应为 0）。真要走图形 askpass，
       正确姿势是给 sudo 单独配一套 PAM 服务名（不含 fprintd 那行），**不是**往垫片里塞 `-A`。
       **真机决定性验证（2026-09-30 16:17，用户从菜单跑的，当时 AUR 段还是 `-Su`）**：四段依次执行、无报错 —— repo 段

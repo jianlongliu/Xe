@@ -25,6 +25,7 @@
 - 〔§11〕**`omarchy-powerprofiles-{list,set}` 垫片：power-saver 档联动屏幕亮度（2026-09-24 加）** —— 本卷**不设专节**，语义与调法（三级优先 `环境变量 → …/powerprofiles/saver-brightness → 10`、智能恢复只在亮度仍等于压过的值时才回）见 `docs/behavior.md` 的「电池面板 POWER PROFILE 区为空」一条；同处也更正了「档位到底谁说了算」（壳层记忆 vs `TLP_PROFILE_AC/BAT`）
 - 〔§23〕**`omarchy-launch-screensaver` 垫片：闲置「不插电到点锁屏」（2026-09-24 加）** —— 本卷**不设专节**。上游那份在终端跑 ASCII 屏保、且早被本机 `screensaver-off` 开关停掉；垫片接管它的那个时机（`idle.screensaver`，那天从 150 改成 300）：**不插电且非全屏**才 `omarchy-system-lock`（灭屏交给锁自己），插电 / 全屏 / 已锁一概不动——**不装 swayidle**。规格、四分支实测与回退见 `docs/behavior.md` 的 §8 第 23 条「screensaver 关掉并屏蔽」
 - **通用剪贴板垫片 `omarchy-universal-clipboard` + `omarchy-sendkeys`（2026-09-27 加，`§8 第 42 条`）** —— niri 版 `Super+C/V/X`：niri 抓键，垫片按焦点窗口注入（终端 → `Ctrl+Insert`/`Shift+Insert`，其他 → `Ctrl+C/V`，剪切恒 `Ctrl+X`）。上游的 Hyprland `send_key_state` 在 niri 没有对应物 ⇒ 自造 uinput 注入原语（纯标准库、零安装）。⚠ 两条硬约束：**必须声明 1..248 全段键码**（否则 udev 只给 `ID_INPUT_KEY`、libinput 不当键盘）、**物理按住的 SUPER 会并进注入的和弦**（终端侧靠 ghostty 的 `super+ctrl+insert` 变体接住）；每次按键 ≈ 0.45 s（CPU 仅 36 ms）。终端里复制/剪切额外弹一次**壳层 OSD 卡片**（`omarchy-osd`，就是关机/重启那种卡片；**不用** ghostty 自带的 libnotify 通知，本机那条链路不显示）。见本卷「通用剪贴板垫片」
+- **`omarchy-show-logo` 垫片（2026-12-03 加）** —— PATH-first 覆盖展示链的置顶 wordmark：install/remove/update 走 `omarchy-launch-floating-terminal-with-presentation` 时先调用 `omarchy-show-logo`，垫片直接印 Xe 的 braille 字画（SF Pro Bold 转块字）；`$OMARCHY_PATH/logo.txt`、屏保与供机 logo 仍保持上游 Omarchy，不改 live 树。
 
 ---
 

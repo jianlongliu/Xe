@@ -78,7 +78,7 @@ niri validate                                      # 必须通过；见下面的
 改完本机配置、`niri validate` 通过后同步过来：
 
 ```bash
-cd ~/Projects/onarchi
+cd ~/Projects/Xe
 for f in config monitor layout window-rules effects binds; do
   sed "s|$HOME|/home/<user>|g" ~/.config/niri/$f.kdl > home/.config/niri/$f.kdl
 done

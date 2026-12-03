@@ -1,0 +1,29 @@
+#!/bin/bash
+
+# omarchy:summary=Display the Xe logo in the terminal using green color.
+#
+# PATH-first override. The stock omarchy-show-logo reads
+# $OMARCHY_PATH/logo.txt, which is upstream's Omarchy wordmark. Keeping that
+# file untouched leaves the upstream tree clean while the port's
+# install/remove/update presentations carry the Xe wordmark.
+#
+# Art: SF Pro Bold -> omarchy-transcode-ascii --mode braille (no font file shipped).
+
+clear
+echo -e "\033[32m"
+cat <<'XE_LOGO'
+⠈⢿⣿⣿⣆          ⢀⣾⣿⣿⠏
+  ⠻⣿⣿⣧⡀       ⣠⣿⣿⡿⠁
+   ⠙⣿⣿⣷⡄     ⣴⣿⣿⠟
+    ⠈⢿⣿⣿⣆  ⢀⣾⣿⣿⠋        ⣠⣴⣶⣾⣿⣶⣶⣦⣄
+      ⠻⣿⣿⣧⣠⣿⣿⡿⠁       ⣠⣾⣿⡿⠟⠛⠛⠛⠻⢿⣿⣷⣄
+       ⠙⣿⣿⣿⣿⠏        ⣰⣿⣿⠏       ⢻⣿⣿⡄
+       ⣰⣿⣿⣿⣿⣆        ⣿⣿⣟⣀⣀⣀⣀⣀⣀⣀⣀⣀⣿⣿⣷
+     ⢀⣼⣿⣿⠏⠹⣿⣿⣷⡀     ⠠⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿
+    ⢠⣾⣿⡿⠃  ⠘⢿⣿⣿⣄     ⣿⣿⣧
+   ⣰⣿⣿⡟⠁    ⠈⢻⣿⣿⣦    ⢹⣿⣿⣄       ⢠⣤⣤⡄
+ ⢀⣼⣿⣿⠏        ⠹⣿⣿⣷⡀   ⠻⣿⣿⣷⣤⣀⣀⣀⣤⣴⣿⣿⡟⠁
+⢠⣿⣿⡿⠃          ⠘⢿⣿⣿⡄   ⠈⠛⠿⢿⣿⣿⣿⣿⠿⠛⠁
+XE_LOGO
+echo -e "\033[0m"
+echo

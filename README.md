@@ -1,4 +1,6 @@
-# Onarchi - Omarchy on niri
+# Xe - Omarchy on niri
+
+> Named after xenon: the brightest, most unstable, flash-bang layer in the middle of the shim.
 
 > **简体中文 → [README.zh.md](README.zh.md)**
 
@@ -69,7 +71,7 @@ rules, …): `docs/local-overrides.md` lists them item by item with the rollback
 ## Repository layout
 
 ```
-onarchi/
+Xe/
 ├── shell/        <- ported Omarchy Quickshell source (Layer 1)
 ├── bin/          <- Omarchy's own scripts (unchanged upstream)
 ├── port-bin/     <- port glue: hyprctl shim + niri system/power/theme/repatch scripts
@@ -166,8 +168,8 @@ cannot exec or crashes (actions are never retried).
 Short version:
 
 ```sh
-git clone https://github.com/jianlongliu/onarchi
-cd onarchi
+git clone https://github.com/jianlongliu/Xe
+cd Xe
 # install the packages in README "Requirements", then run:
 ./install.sh            # optional; or follow docs/INSTALL.md step by step
 ```

@@ -1,4 +1,6 @@
-# Onarchi - Omarchy on niri
+# Xe - Omarchy on niri
+
+> 命名取自氙（Xe）：shim 中间层里最亮、最不稳定、闪光炸裂的那个。
 
 > **English → [README.md](README.md)**
 
@@ -60,7 +62,7 @@ Arch + niri 登录会话、并且**已经装好 Omarchy**（或者你会先装 O
 ## 仓库结构
 
 ```
-onarchi/
+Xe/
 ├── shell/        <- 移植后的 Omarchy Quickshell 源码（层1）
 ├── bin/          <- Omarchy 自己的脚本（上游原样，未改）
 ├── port-bin/     <- 移植胶水：hyprctl 垫片 + uwsm-app 垫片 + omarchy-update/picker-warmup/display-text-size 垫片
@@ -150,8 +152,8 @@ onarchi/
 简版：
 
 ```sh
-git clone https://github.com/jianlongliu/onarchi
-cd onarchi
+git clone https://github.com/jianlongliu/Xe
+cd Xe
 # 先装 README "Requirements" 里的包，然后执行：
 ./install.sh            # 可选；或按 docs/INSTALL.zh.md 逐步来
 ```

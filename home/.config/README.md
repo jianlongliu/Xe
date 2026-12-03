@@ -61,7 +61,7 @@ install -Dm644 home/.config/fastfetch/config.jsonc ~/.config/fastfetch/config.js
 `scripts/kdl-sync.sh` 对账）和下面说明的个人/生成项外，本目录是它的逐字节镜像。
 
 ```bash
-cd ~/Projects/onarchi
+cd ~/Projects/Xe
 ./scripts/local-files-sync.sh     # home/.config/（除 niri）+ split-lock/ir-light
 ./scripts/kdl-sync.sh             # home/.config/niri/*.kdl
 ```

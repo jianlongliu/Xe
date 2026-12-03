@@ -639,21 +639,22 @@ shell/plugins/lock/LockView.qml shell/services/PluginRegistry.qml`，再删
 ---
 
 16. **GitHub 发布流程（2026-08-25 建立）**：移植差分推到 pub 仓库
-    `github.com/jianlongliu/onarchi`（PUBLIC，默认分支 `quattro`）。要点：
+    `github.com/jianlongliu/Xe`（PUBLIC，默认分支 `quattro`）。要点：
     - **仓名**：2026-09-28 GitHub 改名 `omarchy-on-niri` → `onarchi`（旧 slug 仍 301 重定向）；
-      本地目录现为 `~/Projects/onarchi`（旧名 `omarchy-on-niri`）；`docs/omarchy-on-niri-port.md` 文件名**不改**。
+      2026-12-03 再改名 `onarchi` → `Xe`（旧 slug 仍 301 重定向）。
+      本地目录现为 `~/Projects/Xe`（旧名 `onarchi` / `omarchy-on-niri`）；`docs/omarchy-on-niri-port.md` 文件名**不改**。
       ⚠ `github.com/jianlongliu/Nirism` 是**另一个项目**（Hyprland 仿 niri，`master` 分支），
-      README 改名提交一度把 clone URL 写成它，已改回 `onarchi`。
-    - 本地 working clone 在 `/home/<dev-user>/onarchi`（独立的临时构建仓库，
+      README 改名提交一度把 clone URL 写成它，已改回本仓库（2026-09-28 时名 `onarchi`，现名 `Xe`）。
+    - 本地 working clone 在 `/home/<dev-user>/Xe`（独立的临时构建仓库，
       **不是** LIVE 的 `~/.local/share/omarchy`——后者保留未提交工作树改动，避免破坏
       `git pull --ff-only`）。
     - push 走 **SSH**（`gh auth git-credential` 走 https 会弹密码，不可用）。
     - gh 以 **GitHub 账户**的身份操作（hosts/config 已拷进 `~/.config/gh`）；ed25519 密钥 +
       known_hosts 在 `~/.ssh`。
-    - 重推流程：`git clone git@github.com:jianlongliu/onarchi.git`（分支 `quattro`）→
+    - 重推流程：`git clone git@github.com:jianlongliu/Xe.git`（分支 `quattro`）→
       改 → `git commit` → `GIT_SSH_COMMAND="ssh -o BatchMode=yes" git push origin quattro`。
     - 仓库结构含 `port-bin/`（含 hyprctl、uwsm-app、omarchy-update、omarchy-picker-warmup、
-      omarchy-display-text-size 等 11 个 override）、`home/.config/`（本机 `~/.config` 镜像）、
+      omarchy-show-logo、omarchy-display-text-size 等 12 个 override）、`home/.config/`（本机 `~/.config` 镜像）、
       `niri-config/`（模板 + shell.json）、`hooks/`、
       `install.sh`（非破坏引导，用户明确不要自动化拼装脚本，见 user-environment 记忆）、`docs/`、`README.md`。
     - 非单机即开即用：每台机器要核 monitor 输出名、背光设备、电源后端(TLP/PPD)、niri 版本。
