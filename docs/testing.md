@@ -38,6 +38,9 @@ the end and exits non-zero.
   an action or changes an output, and is not part of `./test/all`. Run
   `./port-bin/tests/test-hyprctl-soak.sh --duration 600 --interval 1 --targets rust,python`;
   logs go to `$XDG_STATE_HOME/omarchy/hyprctl-soak/`.
+- **Port shim contracts** — `port-bin/tests/test-hyprctl-shim.sh` and
+  `port-bin/tests/test-monitor-persist.sh` are manual fake-`niri` contract tests;
+  neither is part of `./test/all`.
 
 A new shell test only needs the right name: drop `<area>-test.sh` into
 `test/shell.d/` and `./test/shell` picks it up automatically. Shared fixtures

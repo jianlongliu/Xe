@@ -65,7 +65,7 @@
 | 路径 | 内容 | 生效方式 |
 |---|---|---|
 | `shell/` | 移植后的 Omarchy Quickshell 源码（层 1） | `install.sh` 把覆盖层 `git apply` 进 `$OMARCHY_PATH`（幂等），或手工 `~/bin/omarchy-niri-repatch` |
-| `port-bin/*`（PATH-first 垫片） | `hyprctl`、`uwsm-app`、`materal-update`、`omarchy-update`、`omarchy-show-logo`、`omarchy-niri-system`、`omarchy-niri-apply-theme`、`omarchy-niri-repatch`、`omarchy-picker-warmup`、`omarchy-display-text-size`、`omarchy-powerprofiles-{list,set}`、`omarchy-sleep-lock-start`、`omarchy-launch-screensaver`、`omarchy-avatar` | `install.sh` 拷进 `~/bin`（PATH-first） |
+| `port-bin/*`（PATH-first 垫片） | `hyprctl`、`uwsm-app`、`materal-update`、`omarchy-update`、`omarchy-show-logo`、`omarchy-niri-monitor-modes`、`omarchy-hyprland-monitor-persist`、`omarchy-niri-system`、`omarchy-niri-apply-theme`、`omarchy-niri-repatch`、`omarchy-picker-warmup`、`omarchy-display-text-size`、`omarchy-powerprofiles-{list,set}`、`omarchy-sleep-lock-start`、`omarchy-launch-screensaver`、`omarchy-avatar` | `install.sh` 拷进 `~/bin`（PATH-first） |
 | `niri-port/niri.patch` + `Niri.qml` + `plugins/blurwallpaper` | 覆盖层，挺过 `omarchy update` | `~/bin/omarchy-niri-repatch`（幂等） |
 | `niri-port/plugin-patches/` | 2 个当前补丁（第三方 `io.github.jeocrypto.launchpad` + clone `jianlongliu.workspaces`；`ronald.input-sources` / `meviusisback.ai-subs` 的补丁已归档到备份根；**bar 那条 2026-10-04 已退役**，浮空 bar 的改动并进 `niri-port/niri.patch`，见 `docs/plugins.md` §5.4）（+ README 说明怎么生成/怎么重放） | 手工 `git apply`（无自动重放器） |
 | `scripts/kdl-sync.sh`、`scripts/local-files-sync.sh` | 机器 ↔ 仓库的对账：前者比 `home/.config/niri/*.kdl`（家目录占位符），后者比 `home/.config/`（除 niri）+ `split-lock/ir-light`（逐字节） | 各自直接跑；不在本机则 `skip` |

@@ -1,0 +1,29 @@
+#!/bin/bash
+
+# omarchy:summary=Persist a monitor's output settings for niri
+#
+# PATH-first override of Omarchy's monitor-persist helper. The upstream script
+# writes Hyprland's state file; niri reads monitor.kdl instead, so hand the
+# same tuple to the niri writer. The panel's resolution/scale/rotate/layout
+# scripts call this by name and therefore persist through the port without
+# touching the upstream tree.
+
+set -u
+
+if (( $# < 2 || $# > 5 )); then
+  echo "Usage: omarchy-hyprland-monitor-persist OUTPUT SCALE [MODE] [POSITION] [TRANSFORM]" >&2
+  exit 1
+fi
+
+output=${1:-}
+scale=${2:-}
+mode=${3:-}
+position=${4:-}
+transform=${5:-}
+
+modes=$(command -v omarchy-niri-monitor-modes 2>/dev/null) || {
+  echo "omarchy-hyprland-monitor-persist: omarchy-niri-monitor-modes not found" >&2
+  exit 1
+}
+
+exec "$modes" persist-exact "$output" "$scale" "$mode" "$position" "$transform"

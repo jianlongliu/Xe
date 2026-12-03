@@ -20,8 +20,9 @@
 // place while that output is off. Do NOT extend the trick to a key that is wanted *while the
 // output is on*. Scale is the one that tempts, and it was tried: writing the Display panel's
 // SCALE row through such an overlay dropped this panel to 4K for the rest of the session.
-// The scale lives in the output block below instead, and the panel's SCALE row deliberately
-// only runs `niri msg output … scale`, i.e. runtime-only -- it is this line that persists.
+// The output block below is the persistent half: the Display panel's resolution, scale,
+// position and rotation go through `omarchy-hyprland-monitor-persist`, which rewrites this
+// block (and reads niri back) instead of adding a second output block.
 //
 // monitor.kdl itself stays byte-identical to the repo mirror (scripts/kdl-sync.sh compares
 // it); the overlay name is outside the seven *.kdl names that script walks.
@@ -39,9 +40,11 @@ output "eDP-1" {
     // line: naming the custom mode does not survive a reload (measured 2026-09-24)
     // and the panel falls back to 4K.
     // scale 1.6 = what the bar's Display panel last settled on; logical = 1600x1000.
-    // This line is the only thing that outlives the session (see the top of this file).
+    // The output block (mode/modeline, scale, position, transform) is what outlives the
+    // session; `omarchy-hyprland-monitor-persist` rewrites it from the Display panel.
     // 2.0 = an integer scale, crisper X11 apps, but 1280x800, i.e. a bigger UI than this.
     modeline 414.50 3200 3248 3280 3360 2000 2003 2009 2057 "+hsync" "-vsync"
     scale 2.0
     position x=0 y=0
+    transform "normal"
 }

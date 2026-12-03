@@ -288,6 +288,281 @@ PY
   fi
 }
 
+read_output_state() {  # <output> -> w h scale x y transform
+  local raw
+  raw=$(niri msg --json outputs 2>/dev/null) || return 1
+  python3 - "$1" "$raw" <<'PY'
+import json, sys
+name, raw = sys.argv[1], sys.argv[2]
+try:
+    outs = json.loads(raw)
+except Exception:
+    sys.exit(1)
+o = outs.get(name) or {}
+logical = o.get("logical")
+if not logical:
+    sys.exit(1)
+modes = o.get("modes") or []
+idx = o.get("current_mode")
+mode = modes[idx] if isinstance(idx, int) and 0 <= idx < len(modes) else {}
+print("%s\t%s\t%s\t%s\t%s\t%s" % (
+    mode.get("width", ""), mode.get("height", ""),
+    logical.get("scale", ""), logical.get("x", 0), logical.get("y", 0),
+    logical.get("transform", ""),
+))
+PY
+}
+
+verify_exact() {  # <output> <mode> <scale> <x> <y> <transform>
+  local output="$1" mode="$2" scale="$3" x="$4" y="$5" transform="$6"
+  local attempt state w h s gx gy gt want_w="" want_h="" ok want got
+  [[ ${OMARCHY_NIRI_PERSIST_SKIP_VERIFY:-0} == 1 ]] && return 0
+  if [[ -n $mode ]]; then
+    [[ $mode =~ ^([0-9]+)x([0-9]+) ]] && { want_w=${BASH_REMATCH[1]}; want_h=${BASH_REMATCH[2]}; }
+  fi
+  for attempt in 1 2 3 4 5 6 7 8 9 10; do
+    state=$(read_output_state "$output") || state=""
+    if [[ -n $state ]]; then
+      IFS=$'\t' read -r w h s gx gy gt <<<"$state"
+      ok=1
+      if [[ -n $want_w ]]; then
+        [[ $w == "$want_w" && $h == "$want_h" ]] || ok=0
+      fi
+      if [[ -n $scale ]]; then
+        awk -v a="$s" -v b="$scale" 'BEGIN { exit !(a - b < 0.011 && b - a < 0.011) }' || ok=0
+      fi
+      if [[ -n $x ]]; then
+        [[ $gx == "$x" && $gy == "$y" ]] || ok=0
+      fi
+      if [[ -n $transform ]]; then
+        want=${transform,,}; want=${want//-/}
+        got=${gt,,}; got=${got//-/}
+        [[ $got == "$want" ]] || ok=0
+      fi
+      ((ok == 1)) && return 0
+    fi
+    sleep 0.2
+  done
+  return 1
+}
+
+persist_exact() {  # <output> <scale> <mode> <position> <transform> [--dry-run]
+  local output="$1" scale="$2" mode="$3" position="$4" transform="$5" dry="${6:-}"
+  local modeline="" mode_line="" keep_resolution=0 x="" y="" transform_name=""
+  local width="" height="" tier_id="" tier old_ifs=$IFS
+
+  [[ $output =~ ^[A-Za-z0-9._-]+$ ]] || { echo "Refusing unsafe output: $output" >&2; return 1; }
+  [[ $scale =~ ^[0-9]+([.][0-9]+)?$ ]] || { echo "Refusing unsafe scale: $scale" >&2; return 1; }
+  [[ -r $MONITOR_KDL ]] || { echo "No $MONITOR_KDL" >&2; return 1; }
+
+  if [[ -n $mode ]]; then
+    [[ $mode =~ ^([0-9]+)x([0-9]+)(@[0-9.]+)?$ ]] || {
+      echo "Refusing unsafe mode: $mode" >&2
+      return 1
+    }
+    width=${BASH_REMATCH[1]}
+    height=${BASH_REMATCH[2]}
+    for tier in "${TIERS[@]}"; do
+      local id label tw th tscale tmodeline
+      IFS='|' read -r id label tw th tscale tmodeline <<<"$tier"
+      if [[ $tw == "$width" && $th == "$height" ]]; then
+        tier_id=$id
+        break
+      fi
+    done
+    if [[ $output =~ ^(eDP|LVDS|DSI)- && -n $tier_id ]]; then
+      modeline=$(tier_field "$tier_id" 6)
+    else
+      mode_line="mode \"$mode\""
+    fi
+  else
+    keep_resolution=1
+  fi
+  IFS=$old_ifs
+
+  if [[ -n $position ]]; then
+    [[ $position =~ ^(-?[0-9]+)x(-?[0-9]+)$ ]] || {
+      echo "Refusing unsafe position: $position" >&2
+      return 1
+    }
+    x=${BASH_REMATCH[1]}
+    y=${BASH_REMATCH[2]}
+  fi
+
+  case "$transform" in
+  "") ;;
+  0) transform_name="normal" ;;
+  1) transform_name="90" ;;
+  2) transform_name="180" ;;
+  3) transform_name="270" ;;
+  4) transform_name="flipped" ;;
+  5) transform_name="flipped-90" ;;
+  6) transform_name="flipped-180" ;;
+  7) transform_name="flipped-270" ;;
+  *)
+    echo "Refusing unsafe transform: $transform" >&2
+    return 1
+    ;;
+  esac
+
+  local tmp new
+  tmp=$(mktemp "$NIRI_CONFIG_DIR/.monitor.kdl.new-XXXXXX") || return 1
+  if ! new=$(python3 - "$MONITOR_KDL" "$output" "$modeline" "$mode_line" "$scale" "$x" "$y" "$transform_name" "$keep_resolution" <<'PY'
+import re, sys
+path, name, modeline, mode_line, scale, x, y, transform, keep = sys.argv[1:10]
+keep = keep == "1"
+lines = open(path).read().splitlines(keepends=True)
+
+
+def modeline_line(value):
+    args = " ".join('"%s"' % t if t[0] in "+-" else t for t in value.split())
+    return "    modeline %s\n" % args
+
+
+start = None
+for i, line in enumerate(lines):
+    if re.match(r'^\s*output\s+"%s"\s*\{' % re.escape(name), line):
+        start = i
+        break
+
+if start is None:
+    block = ['\n', 'output "%s" {\n' % name]
+    if modeline:
+        block.append(modeline_line(modeline))
+    elif mode_line:
+        block.append("    %s\n" % mode_line)
+    block.append("    scale %s\n" % scale)
+    if x and y:
+        block.append("    position x=%s y=%s\n" % (x, y))
+    if transform:
+        block.append('    transform "%s"\n' % transform)
+    block.append("}\n")
+    sys.stdout.write("".join(lines) + "".join(block))
+    sys.exit(0)
+
+end = len(lines)
+for i in range(start + 1, len(lines)):
+    if lines[i].rstrip("\n") == "}":
+        end = i
+        break
+
+body = lines[start + 1:end]
+modeline_re = re.compile(r'^\s*(//\s*)?modeline\b')
+mode_re = re.compile(r'^\s*mode\s')
+scale_re = re.compile(r'^\s*scale\s+\S+')
+position_re = re.compile(r'^\s*position\s')
+transform_re = re.compile(r'^\s*transform\s')
+
+seen = {"modeline": False, "mode": False, "scale": False, "position": False, "transform": False}
+out = []
+for line in body:
+    if modeline_re.match(line):
+        if keep:
+            out.append(line)
+        elif modeline:
+            if not seen["modeline"]:
+                out.append(modeline_line(modeline))
+                seen["modeline"] = True
+        continue
+    if mode_re.match(line):
+        if keep:
+            out.append(line)
+        elif mode_line:
+            if not seen["mode"]:
+                out.append("    %s\n" % mode_line)
+                seen["mode"] = True
+        continue
+    if scale_re.match(line):
+        if not seen["scale"]:
+            out.append("    scale %s\n" % scale)
+            seen["scale"] = True
+        continue
+    if position_re.match(line):
+        if x and y:
+            if not seen["position"]:
+                out.append("    position x=%s y=%s\n" % (x, y))
+                seen["position"] = True
+        else:
+            out.append(line)
+        continue
+    if transform_re.match(line):
+        if transform:
+            if not seen["transform"]:
+                out.append('    transform "%s"\n' % transform)
+                seen["transform"] = True
+        else:
+            out.append(line)
+        continue
+    out.append(line)
+
+insert = []
+if not keep and modeline and not seen["modeline"]:
+    insert.append(modeline_line(modeline))
+elif not keep and mode_line and not seen["mode"]:
+    insert.append("    %s\n" % mode_line)
+if not seen["scale"]:
+    insert.append("    scale %s\n" % scale)
+if x and y and not seen["position"]:
+    insert.append("    position x=%s y=%s\n" % (x, y))
+if transform and not seen["transform"]:
+    insert.append('    transform "%s"\n' % transform)
+out.extend(insert)
+
+sys.stdout.write("".join(lines[:start + 1] + out + lines[end:]))
+PY
+  ); then
+    rm -f "$tmp"
+    echo "Refusing to write: could not rewrite the output block" >&2
+    return 1
+  fi
+  printf '%s\n' "$new" >"$tmp" || { rm -f "$tmp"; return 1; }
+
+  if ! niri validate -c "$tmp" >/dev/null 2>&1; then
+    rm -f "$tmp"
+    echo "Refusing to write: niri validate rejects the result" >&2
+    return 1
+  fi
+
+  if [[ $dry == "--dry-run" ]]; then
+    diff -u "$MONITOR_KDL" "$tmp"
+    rm -f "$tmp"
+    return 0
+  fi
+
+  mkdir -p "$BACKUP_DIR" || { rm -f "$tmp"; return 1; }
+  local backup="$BACKUP_DIR/monitor.kdl.bak-$(date +%Y%m%d-%H%M%S)"
+  cp -f "$MONITOR_KDL" "$backup" || { rm -f "$tmp"; return 1; }
+
+  local mirror_sync=skipped
+  if [[ -f $REPO_MIRROR ]] && cmp -s "$MONITOR_KDL" "$REPO_MIRROR"; then
+    cp -f "$tmp" "$REPO_MIRROR" && mirror_sync=updated
+  fi
+  mv -f "$tmp" "$MONITOR_KDL" || return 1
+
+  # Upstream calls persist *before* its own hyprctl eval, so apply the same
+  # tuple here as well; otherwise the read-back below sees the old state and a
+  # correct write would be rolled back. The later eval is an idempotent repeat.
+  if [[ -n $modeline ]]; then
+    niri msg output "$output" modeline $modeline >/dev/null 2>&1
+  elif [[ -n $mode ]]; then
+    niri msg output "$output" mode "$mode" >/dev/null 2>&1
+  fi
+  niri msg output "$output" scale "$scale" >/dev/null 2>&1
+  [[ -n $x ]] && niri msg output "$output" position set "$x" "$y" >/dev/null 2>&1
+  [[ -n $transform_name ]] && niri msg output "$output" transform "$transform_name" >/dev/null 2>&1
+
+  log_line "action=persist-exact output=$output scale=$scale mode=${mode:-none} position=${position:-none} transform=${transform:-none} mirror=$mirror_sync"
+
+  if ! verify_exact "$output" "$mode" "$scale" "$x" "$y" "$transform_name"; then
+    cp -f "$backup" "$MONITOR_KDL"
+    [[ $mirror_sync == updated ]] && cp -f "$backup" "$REPO_MIRROR"
+    niri msg action load-config-file >/dev/null 2>&1 || true
+    log_line "action=persist-exact-rollback output=$output backup=$backup"
+    echo "Rolled back: niri did not report the requested output state" >&2
+    return 1
+  fi
+}
+
 show_status() {
   local state out w h scale current boot
   state=$(read_state) || { echo "niri is not reachable (NIRI_SOCKET?)" >&2; return 1; }
@@ -337,6 +612,10 @@ set)
   ;;
 set-runtime) [[ $# -eq 2 ]] || usage; apply_tier "$2" ;;
 set-boot) [[ $# -ge 2 && $# -le 3 ]] || usage; persist_tier "$2" "${3:-}" ;;
+persist-exact)
+  [[ $# -eq 6 || $# -eq 7 ]] || usage
+  persist_exact "$2" "$3" "$4" "$5" "$6" "${7:-}"
+  ;;
 -h | --help) usage ;;
 *) usage ;;
 esac

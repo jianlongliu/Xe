@@ -654,7 +654,7 @@ shell/plugins/lock/LockView.qml shell/services/PluginRegistry.qml`，再删
     - 重推流程：`git clone git@github.com:jianlongliu/Xe.git`（分支 `quattro`）→
       改 → `git commit` → `GIT_SSH_COMMAND="ssh -o BatchMode=yes" git push origin quattro`。
     - 仓库结构含 `port-bin/`（含 hyprctl、uwsm-app、omarchy-update、omarchy-picker-warmup、
-      omarchy-show-logo、omarchy-display-text-size 等 12 个 override）、`home/.config/`（本机 `~/.config` 镜像）、
+      omarchy-show-logo、omarchy-hyprland-monitor-persist、omarchy-display-text-size 等 13 个 override）、`home/.config/`（本机 `~/.config` 镜像）、
       `niri-config/`（模板 + shell.json）、`hooks/`、
       `install.sh`（非破坏引导，用户明确不要自动化拼装脚本，见 user-environment 记忆）、`docs/`、`README.md`。
     - 非单机即开即用：每台机器要核 monitor 输出名、背光设备、电源后端(TLP/PPD)、niri 版本。

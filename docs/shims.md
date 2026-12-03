@@ -48,7 +48,7 @@
   - `transform`：Hyprland 0–7 → niri `normal` / `90` / `180` / `270` / `flipped` / `flipped-90` / `flipped-180` / `flipped-270`；
   - `position`：显式坐标 → `niri msg output … position set x y`，保留负号；`auto` 仍不主动下发（单屏保持原位）；
   - `disabled`：仍走 `output-toggle-off.kdl` 覆盖层（见下条）。`monitors -j` 同时补 `physicalWidth` / `physicalHeight`（niri `physical_size`），Display 面板的 PPI 不再缺行。
-  **这些输出动作都是 `niri msg` 运行时改动，不写 `monitor.kdl`**；跨重启的持久化仍由 `monitor.kdl` / `omarchy-niri-monitor-modes` 负责，Display 面板的 mode / transform / position 目前只在本次会话生效。`mirror` 仍无 niri 对等物（`niri msg output` 只有 off/on/mode/scale/transform/position/vrr，**没有 mirror**），用户已遗弃。
+  **持久化**：Display 面板的 resolution / scale / position / rotation 由 `port-bin/omarchy-hyprland-monitor-persist`（PATH-first）接住，调 `omarchy-niri-monitor-modes persist-exact` 重写 `~/.config/niri/monitor.kdl` 的 output block：内部屏 3200×2000 保留 custom modeline，3840×2400 native 去 modeline/mode，外部/未知模式写 `mode "WxH@R"`；写完用 `niri msg output` 应用同一组值并读回 `niri msg --json outputs`，不对就恢复备份。`niri validate`、原子写、备份和仓库镜像同步都在写入链路里。`mirror` 仍无 niri 对等物，用户已遗弃。
 
 ### 已映射的查询（可 `-j` 出 JSON，Hyprland schema）
 - `clients`, `monitors`, `activewindow`, `activeworkspace`, `devices`, `binds`, `getoption`, `cursorpos`
