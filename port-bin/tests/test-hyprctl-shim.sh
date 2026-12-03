@@ -75,7 +75,7 @@ outputs)
   # _EXTERNAL_OFF stage the three states a clamshell decision has to tell apart.
   emit() { # <name> on|off
     if [[ $2 == on ]]; then
-      printf '"%s":{"name":"%s","make":"Fake","model":"Fake","serial":null,"physical_size":[0,0],"current_mode":0,"modes":[{"width":2560,"height":1600,"refresh_rate":60000}],"logical":{"x":0,"y":0,"width":1280,"height":800,"scale":2.0,"transform":"Normal"},"vrr_enabled":false,"vrr_supported":false,"is_custom_mode":false}' "$1" "$1"
+      printf '"%s":{"name":"%s","make":"Fake","model":"Fake","serial":null,"physical_size":[300,190],"current_mode":0,"modes":[{"width":2560,"height":1600,"refresh_rate":60000}],"logical":{"x":0,"y":0,"width":1280,"height":800,"scale":2.0,"transform":"Normal"},"vrr_enabled":false,"vrr_supported":false,"is_custom_mode":false}' "$1" "$1"
     else
       printf '"%s":{"name":"%s","make":"Fake","model":"Fake","serial":null,"physical_size":[0,0],"current_mode":null,"modes":[{"width":2560,"height":1600,"refresh_rate":60000}],"logical":null,"vrr_enabled":false,"vrr_supported":false,"is_custom_mode":false}' "$1" "$1"
     fi
@@ -259,6 +259,10 @@ check "and re-enabling also reloads" \
   "$(grep -c '^action load-config-file' "$NIRI_ACTIONS")" 1
 check "monitors reports it active again" \
   "$(hyprctl monitors all -j | jq -c '.[0].active')" true
+check "physicalWidth feeds the panel's PPI" \
+  "$(hyprctl monitors all -j | jq -r '.[0].physicalWidth')" 300
+check "physicalHeight feeds the panel's PPI" \
+  "$(hyprctl monitors all -j | jq -r '.[0].physicalHeight')" 190
 
 # An overlay that belongs to another output is somebody else's state, not ours.
 printf 'output "DP-1" {\n    off\n}\n' >"$overlay"
@@ -267,7 +271,7 @@ check "does not delete another output's overlay" \
   "$([[ -e $overlay ]] && echo present || echo gone)" present
 rm -f "$overlay"
 
-echo "== hl.monitor({scale}) is runtime-only: niri msg output, never a config file"
+echo "== hl.monitor({mode,scale,transform,position}) -> niri runtime"
 # The Display panel's SCALE row lands here, and stays a runtime `niri msg output … scale`
 # on purpose. Driving it through a leading config include was tried on 2026-09-25 and cost
 # this machine its tuned custom modeline: the mode list is built from the *first* block for
@@ -282,8 +286,8 @@ hyprctl eval \
   >/dev/null 2>&1
 check "scale reaches niri's runtime" \
   "$(grep -c '^output eDP-1 scale 1.25$' "$NIRI_ACTIONS")" 1
-check "mode is skipped (niri rejects the WxH@Hz form)" \
-  "$(grep -c '^output eDP-1 mode' "$NIRI_ACTIONS")" 0
+check "mode is mapped to niri's exact speed" \
+  "$(grep -c '^output eDP-1 mode 2560x1600@60.000$' "$NIRI_ACTIONS")" 1
 check "position=auto is not applied" \
   "$(grep -c '^output eDP-1 position' "$NIRI_ACTIONS")" 0
 check "no config was written, validated or reloaded" \
@@ -292,6 +296,22 @@ check "so ~/.config/niri is untouched" \
   "$(ls "$XDG_CONFIG_HOME/niri" | tr -d '\n')" config.kdl
 check "and nothing was remembered behind the user's back" \
   "$([[ -e $XDG_STATE_HOME ]] && echo written || echo nothing)" nothing
+
+echo "== hl.monitor({position,transform}) keeps signs and maps the enum"
+: >"$NIRI_ACTIONS"
+hyprctl eval 'hl.monitor({ output = "eDP-1", position = "960x-200" })' >/dev/null 2>&1
+check "explicit position uses set and keeps the sign" \
+  "$(cat "$NIRI_ACTIONS")" "output eDP-1 position set 960 -200"
+: >"$NIRI_ACTIONS"
+hyprctl eval 'hl.monitor({ output = "eDP-1", transform = 1 })' >/dev/null 2>&1
+check "transform 1 maps to niri 90" \
+  "$(cat "$NIRI_ACTIONS")" "output eDP-1 transform 90"
+: >"$NIRI_ACTIONS"
+hyprctl eval 'hl.monitor({ output = "eDP-1", position = "0x0" }) hl.monitor({ output = "DP-1", position = "100x-200" })' >/dev/null 2>&1
+check "all hl.monitor calls in one eval are applied" \
+  "$(wc -l <"$NIRI_ACTIONS")" 2
+check "the second display gets its signed position" \
+  "$(grep -c '^output DP-1 position set 100 -200$' "$NIRI_ACTIONS")" 1
 
 echo
 echo "== o.workspace_mode: recorded, not applied (niri has no per-workspace layout)"

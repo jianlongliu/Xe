@@ -21,7 +21,7 @@
 | 问题 | 影响 | 现状 / 绕过 | 权威记录 |
 |---|---|---|---|
 | 8 个 migration 待处理 | 部分上游功能与修复未落地 | 合并后 226；已跑 49、遗弃 169（机型/Hyprland/bar/特定 app/可选包，清单在 `~/.local/state/omarchy/migrations/ABANDONED.md`），余 8：输入法 1、浏览器默认 1、等待 `omarchy-settings` unit 6 | [README Open items](../README.md) · [upstream](upstream.md) |
-| 多屏 / 旋转 / 热插拔未验收 | 双屏同号工作区、输出旋转行为未知 | 单屏已验收；双屏与旋转需夹具或真机 | [README](../README.md) |
+| 多屏 / 旋转 / 热插拔未验收 | 双屏同号工作区、输出旋转行为未知 | 单屏已验收；niri 的 runtime `mode` / `transform` / `position` 适配已进垫片（2026-12-03），仍缺双屏 / 旋转真机验收 | [README](../README.md) · [shims](shims.md) |
 | 登录 / 锁屏 / 挂起 / 重启未复验 | 本轮源码同步后没有端到端证据 | 历史验收不能替代本次验收 | [README](../README.md) |
 | 初次安装 / 覆盖层自动检查未闭环 | 干净机器安装可能缺步骤 | 正反向 `git apply --check` 已过，但缺完整安装路径闸门 | [README](../README.md) |
 | 本机与仓库 2 份 systemd 单元有差异 | 换机不可复现 | `omarchy-crash-watch.service`、`omarchy-picker-warmup.service` 仓库有 `default/systemd/user/` 副本，但本机 `~/.config/systemd/user/` 版本不同；不是缺失 | [todo](todo.md) 本机卫生项 |

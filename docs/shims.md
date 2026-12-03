@@ -42,16 +42,13 @@
 - **`o.universal_paste`（2026-11-14）**：上游 `omarchy-clipboard-paste-text --universal` 用
   `hyprctl dispatch 'o.universal_paste'` 触发 `SUPER+V` 的同款动作；垫片把它转成
   `omarchy-universal-clipboard paste`，否则 niri 上这条新入口会静默 no-op（复制成功、粘贴不动）。
-- **`hl.monitor` 译三样（2026-09-23 首修，2026-09-24 补齐 `disabled`）**：垫片有 `_eval_monitor()`
-  分支，把 **`scale` / `position` / `disabled`** 翻译成 niri 侧动作；`mode` 故意跳过（niri 不认
-  Omarchy 回传的 `WxH@Hz` 形式，且输出本来就在该模式上）。
-  **`disabled`（2026-09-24 实现，不再是假成功）**：不写 `niri msg output <name> off`（那是一次性的运行时
-  改动，上游脚本紧接着的 `hyprctl reload` 会把它忘掉，也没留下任何可持久的状态），而是写/删
-  `~/.config/niri/output-toggle-off.kdl` 覆盖文件 —— 与 `hl.device` 同一套机制；写前 `niri validate`、
-  写后**读回 `niri msg outputs` 核对**，不生效就往 stderr 报警（不再有"报了成功屏还亮着"）。
-  规格、顺序规则（include 必须放**最前**，否则整块被忽略）与实测见本节「内屏开关 / clamshell」。
-  `mirror` 仍无 niri 对等物（`niri msg output` 只有 off/on/mode/scale/transform/position/vrr，**没有 mirror**），
-  用户已遗弃。
+- **`hl.monitor` 译五样（2026-09-23 首修，2026-09-24 补 `disabled`，2026-12-03 补 `mode`/`transform`/`position`/PPI）**：垫片把 **`mode` / `scale` / `transform` / `position` / `disabled`** 翻成 niri 侧动作：
+  - `mode`：从 `niri msg --json outputs` 取**精确**的 `WxH@R`（避开 `59.97` / `59.972` 的精度差），`preferred` / `auto` → `niri msg output … mode auto`；
+  - `scale`：runtime-only `niri msg output … scale`；
+  - `transform`：Hyprland 0–7 → niri `normal` / `90` / `180` / `270` / `flipped` / `flipped-90` / `flipped-180` / `flipped-270`；
+  - `position`：显式坐标 → `niri msg output … position set x y`，保留负号；`auto` 仍不主动下发（单屏保持原位）；
+  - `disabled`：仍走 `output-toggle-off.kdl` 覆盖层（见下条）。`monitors -j` 同时补 `physicalWidth` / `physicalHeight`（niri `physical_size`），Display 面板的 PPI 不再缺行。
+  **这些输出动作都是 `niri msg` 运行时改动，不写 `monitor.kdl`**；跨重启的持久化仍由 `monitor.kdl` / `omarchy-niri-monitor-modes` 负责，Display 面板的 mode / transform / position 目前只在本次会话生效。`mirror` 仍无 niri 对等物（`niri msg output` 只有 off/on/mode/scale/transform/position/vrr，**没有 mirror**），用户已遗弃。
 
 ### 已映射的查询（可 `-j` 出 JSON，Hyprland schema）
 - `clients`, `monitors`, `activewindow`, `activeworkspace`, `devices`, `binds`, `getoption`, `cursorpos`

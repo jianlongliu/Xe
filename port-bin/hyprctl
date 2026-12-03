@@ -161,7 +161,8 @@ def niri_action(action):
 
 
 MONITOR_BOOTSTRAP = {
-    "id": 0, "name": "eDP-1", "width": 0, "height": 0, "scale": 1.0,
+    "id": 0, "name": "eDP-1", "width": 0, "height": 0,
+    "physicalWidth": 0, "physicalHeight": 0, "scale": 1.0,
     "x": 0, "y": 0, "active": True, "disabled": False, "focused": True,
     "refreshRate": 60.0, "make": "", "model": "", "serial": None,
     "availableModes": [],
@@ -181,6 +182,10 @@ def _focused_output_name():
 
 TRANSFORM_MAP = {"Normal": 0, "90": 1, "180": 2, "270": 3, "Flipped": 4,
                  "Flipped90": 5, "Flipped180": 6, "Flipped270": 7}
+# Reverse of TRANSFORM_MAP; Hyprland's 0-7 and niri's transform enum line up.
+TRANSFORM_TO_NIRI = {0: "normal", 1: "90", 2: "180", 3: "270",
+                     4: "flipped", 5: "flipped-90", 6: "flipped-180",
+                     7: "flipped-270"}
 
 
 def _active_workspace_by_output():
@@ -219,12 +224,15 @@ def cmd_monitors(json_out):
         mode_idx = o.get("current_mode") or 0
         modes = o.get("modes") or []
         cur = modes[mode_idx] if mode_idx < len(modes) else {}
+        physical = o.get("physical_size") or []
         transform = TRANSFORM_MAP.get(logical.get("transform"), logical.get("transform", 0))
         res.append({
             "id": i, "name": name,
             # Hyprland reports physical resolution; format_geo divides by scale.
             "width": cur.get("width", logical.get("width", 0)),
             "height": cur.get("height", logical.get("height", 0)),
+            "physicalWidth": physical[0] if len(physical) > 0 else 0,
+            "physicalHeight": physical[1] if len(physical) > 1 else 0,
             "scale": logical.get("scale", 1.0),
             "x": logical.get("x", 0), "y": logical.get("y", 0),
             "transform": transform if isinstance(transform, int) else 0,
@@ -872,29 +880,77 @@ def _set_output_disabled(name, off):
     return False
 
 
-def _eval_monitor(payload):
-    m = re.search(r"hl\.monitor\(\s*\{(.*?)\}\s*\)", payload)
+def _niri_exact_mode(name, requested):
+    """Map Hyprland's `WxH@R` spelling to the exact mode niri advertises."""
+    requested = requested.strip()
+    if not requested or requested in ("auto", "preferred"):
+        return "auto"
+
+    m = re.match(r"^(\d+)x(\d+)(?:@([0-9.]+)(?:Hz)?)?$", requested)
     if not m:
-        return 0
-    kv = _parse_bare_list("{" + m.group(1) + "}")
+        return None
+    width, height = int(m.group(1)), int(m.group(2))
+    rate = float(m.group(3)) if m.group(3) else None
+
+    outputs = niri_json(["outputs"]) or {}
+    modes = (outputs.get(name) or {}).get("modes") or []
+    candidates = [
+        mode for mode in modes
+        if mode.get("width") == width and mode.get("height") == height
+    ]
+    if not candidates:
+        return None
+
+    if rate is None:
+        chosen = max(candidates, key=lambda mode: mode.get("refresh_rate", 0))
+    else:
+        chosen = min(
+            candidates,
+            key=lambda mode: abs((mode.get("refresh_rate", 0) / 1000.0) - rate),
+        )
+    refresh = chosen.get("refresh_rate", 0) / 1000.0
+    return "%dx%d@%.3f" % (width, height, refresh)
+
+
+def _apply_monitor(body):
+    kv = _parse_bare_list("{" + body + "}")
     output = kv.get("output") or kv.get("name") or ""
     if not output:
         return 0
-    # niri msg output accepts exactly one action per call; Omarchy's monitor
-    # eval bundles mode+scale+position, so apply each separately. Skip `mode`:
-    # Omarchy re-sends the *current* mode (as "WxH@Hz") just to hold the
-    # resolution, and niri rejects that @Hz form; the output is already on it.
+
+    if kv.get("mode"):
+        exact = _niri_exact_mode(output, kv["mode"])
+        if exact:
+            niri(["output", output, "mode", exact])
+        else:
+            sys.stderr.write(
+                "hyprctl: no niri mode for %s on %s\n" % (kv["mode"], output))
     if kv.get("scale"):
-        subprocess.run(["niri", "msg", "output", output, "scale", kv["scale"]],
-                       capture_output=True, text=True)
+        niri(["output", output, "scale", kv["scale"]])
+    if kv.get("transform") is not None:
+        try:
+            transform = TRANSFORM_TO_NIRI.get(int(kv["transform"]))
+        except ValueError:
+            transform = None
+        if transform:
+            niri(["output", output, "transform", transform])
+        else:
+            sys.stderr.write(
+                "hyprctl: no niri transform for %s\n" % kv["transform"])
     if kv.get("position") and kv["position"] != "auto":
-        pos = re.findall(r"(\d+)", kv["position"])
+        pos = re.findall(r"-?\d+", kv["position"])
         if len(pos) >= 2:
-            subprocess.run(["niri", "msg", "output", output, "position"] + pos[:2],
-                           capture_output=True, text=True)
+            niri(["output", output, "position", "set", pos[0], pos[1]])
     if kv.get("disabled") is not None:
         truthy = str(kv["disabled"]).strip().strip('"').lower() in ("true", "1", "yes")
         _set_output_disabled(output, truthy)
+    return 0
+
+
+def _eval_monitor(payload):
+    # The layout script puts several hl.monitor calls in one eval; apply all.
+    for match in re.finditer(r"hl\.monitor\(\s*\{(.*?)\}\s*\)", payload):
+        _apply_monitor(match.group(1))
     return 0
 
 

@@ -217,6 +217,18 @@ pub fn monitors(json_out: bool) -> String {
             "name": name,
             "width": width,
             "height": height,
+            "physicalWidth": output
+                .get("physical_size")
+                .and_then(Value::as_array)
+                .and_then(|size| size.first())
+                .and_then(Value::as_i64)
+                .unwrap_or(0),
+            "physicalHeight": output
+                .get("physical_size")
+                .and_then(Value::as_array)
+                .and_then(|size| size.get(1))
+                .and_then(Value::as_i64)
+                .unwrap_or(0),
             "scale": get("scale").and_then(Value::as_f64).unwrap_or(1.0),
             "x": get("x").and_then(Value::as_i64).unwrap_or(0),
             "y": get("y").and_then(Value::as_i64).unwrap_or(0),

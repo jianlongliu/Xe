@@ -35,8 +35,25 @@ static RE_WORKSPACE_MODE: LazyLock<Regex> =
 static RE_BRACE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\{([^}]*)\}").unwrap());
 static RE_ADDR: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"0x?([0-9a-fA-F]+)").unwrap());
 static RE_DIGITS: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(\d+)").unwrap());
+static RE_SIGNED_DIGITS: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"-?\d+").unwrap());
+static RE_MODE: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"^(\d+)x(\d+)(?:@([0-9.]+)(?:Hz)?)?$").unwrap());
 static RE_OUTPUT_NAME: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r#"output\s+"([^"]+)""#).unwrap());
+
+// Reverse of commands::TRANSFORM_MAP; Hyprland's 0-7 and niri's transform enum
+// line up (both use the Wayland output transform ordering).
+const TRANSFORM_TO_NIRI: [&str; 8] = [
+    "normal",
+    "90",
+    "180",
+    "270",
+    "flipped",
+    "flipped-90",
+    "flipped-180",
+    "flipped-270",
+];
 
 // Written by `hl.monitor({ disabled = … })`; monitor.kdl includes it optionally,
 // and that include line sits at the top of monitor.kdl on purpose: niri keeps
@@ -378,14 +395,73 @@ fn set_output_disabled(name: &str, off: bool) -> bool {
     false
 }
 
-fn eval_monitor(payload: &str) -> i32 {
-    let Some(capture) = RE_MONITOR.captures(payload) else {
-        return 0;
+fn exact_niri_mode(output: &str, requested: &str) -> Option<String> {
+    let requested = requested.trim();
+    if requested.is_empty() {
+        return None;
+    }
+    if requested == "auto" || requested == "preferred" {
+        return Some("auto".to_string());
+    }
+
+    let capture = RE_MODE.captures(requested)?;
+    let width: i64 = capture.get(1)?.as_str().parse().ok()?;
+    let height: i64 = capture.get(2)?.as_str().parse().ok()?;
+    let rate: Option<f64> = capture.get(3).and_then(|m| m.as_str().parse().ok());
+
+    let outputs = niri::query_any("Outputs", &["outputs"])?;
+    let modes = outputs.get(output)?.get("modes")?.as_array()?;
+    let mut candidates: Vec<&Value> = modes
+        .iter()
+        .filter(|mode| {
+            mode.get("width").and_then(Value::as_i64) == Some(width)
+                && mode.get("height").and_then(Value::as_i64) == Some(height)
+        })
+        .collect();
+    if candidates.is_empty() {
+        return None;
+    }
+
+    let refresh = match rate {
+        Some(rate) => {
+            candidates.sort_by(|a, b| {
+                let distance = |mode: &Value| {
+                    (mode
+                        .get("refresh_rate")
+                        .and_then(Value::as_f64)
+                        .unwrap_or(0.0)
+                        / 1000.0
+                        - rate)
+                        .abs()
+                };
+                distance(a)
+                    .partial_cmp(&distance(b))
+                    .unwrap_or(std::cmp::Ordering::Equal)
+            });
+            candidates[0]
+                .get("refresh_rate")
+                .and_then(Value::as_f64)
+                .unwrap_or(0.0)
+        }
+        None => candidates
+            .iter()
+            .filter_map(|mode| mode.get("refresh_rate").and_then(Value::as_f64))
+            .fold(0.0_f64, f64::max),
     };
-    let pairs = parse_bare_list(&format!(
-        "{{{}}}",
-        capture.get(1).map(|m| m.as_str()).unwrap_or("")
-    ));
+
+    Some(format!("{}x{}@{:.3}", width, height, refresh / 1000.0))
+}
+
+fn niri_transform(value: &str) -> Option<&'static str> {
+    value
+        .trim()
+        .parse::<usize>()
+        .ok()
+        .and_then(|index| TRANSFORM_TO_NIRI.get(index).copied())
+}
+
+fn apply_monitor(body: &str) -> i32 {
+    let pairs = parse_bare_list(&format!("{{{body}}}"));
     let Some(output) = kv_value(&pairs, "output")
         .or_else(|| kv_value(&pairs, "name"))
         .filter(|value| !value.is_empty())
@@ -393,20 +469,28 @@ fn eval_monitor(payload: &str) -> i32 {
         return 0;
     };
 
-    // `mode` is skipped on purpose: Omarchy re-sends the current mode as
-    // "WxH@Hz", which niri rejects, and the output is already on it.
+    if let Some(mode) = kv_value(&pairs, "mode") {
+        if let Some(exact) = exact_niri_mode(output, mode) {
+            niri::output(&[output, "mode", exact.as_str()]);
+        }
+    }
     if let Some(scale) = kv_value(&pairs, "scale") {
         niri::output(&[output, "scale", scale]);
     }
+    if let Some(transform) = kv_value(&pairs, "transform") {
+        if let Some(name) = niri_transform(transform) {
+            niri::output(&[output, "transform", name]);
+        }
+    }
     if let Some(position) = kv_value(&pairs, "position") {
         if position != "auto" {
-            let coordinates: Vec<&str> = RE_DIGITS
+            let coordinates: Vec<&str> = RE_SIGNED_DIGITS
                 .find_iter(position)
                 .map(|m| m.as_str())
                 .take(2)
                 .collect();
             if coordinates.len() >= 2 {
-                niri::output(&[output, "position", coordinates[0], coordinates[1]]);
+                niri::output(&[output, "position", "set", coordinates[0], coordinates[1]]);
             }
         }
     }
@@ -416,6 +500,14 @@ fn eval_monitor(payload: &str) -> i32 {
             "true" | "1" | "yes"
         );
         set_output_disabled(output, truthy);
+    }
+    0
+}
+
+fn eval_monitor(payload: &str) -> i32 {
+    // The layout script puts several hl.monitor calls in one eval; apply all.
+    for capture in RE_MONITOR.captures_iter(payload) {
+        apply_monitor(capture.get(1).map(|m| m.as_str()).unwrap_or(""));
     }
     0
 }
