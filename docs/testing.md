@@ -30,6 +30,14 @@ the end and exits non-zero.
 - **Acceptance** — everything that needs a real desktop doing real things.
   Deliberately excluded from `./test/all`; it runs in a VM, not the
   development session.
+- **Manual soak** — `port-bin/tests/test-hyprctl-soak.sh` is a read-only stress
+  loop for the `hyprctl` → niri shims. It queries `monitors`, `clients`,
+  `binds`, `activeworkspace`, and `--batch`; records exit status, stderr,
+  latency, JSON validity, and Rust→Python fallback lines; and treats a changed
+  `niri --session` or `quickshell` PID as a session restart. It never dispatches
+  an action or changes an output, and is not part of `./test/all`. Run
+  `./port-bin/tests/test-hyprctl-soak.sh --duration 600 --interval 1 --targets rust,python`;
+  logs go to `$XDG_STATE_HOME/omarchy/hyprctl-soak/`.
 
 A new shell test only needs the right name: drop `<area>-test.sh` into
 `test/shell.d/` and `./test/shell` picks it up automatically. Shared fixtures
