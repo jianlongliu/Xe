@@ -7,7 +7,7 @@
 > 当前限制：[docs/known-issues.md](docs/known-issues.md)。文档体裁：[docs/README.md](docs/README.md)。
 
 把 [basecamp/omarchy](https://github.com/basecamp/omarchy)（`quattro` / `4.0.0.alpha`）从 Hyprland 移植到
-[niri](https://github.com/YaLTeR/niri) Wayland 合成器上。
+[niri](https://github.com/niri-wm/niri) Wayland 合成器上。
 
 这是供人和 agent 参考的安装资料，不保证安装成功；尚未在其他机器上端到端验证，执行前请逐步审阅并按机器调整。
 

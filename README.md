@@ -7,7 +7,7 @@
 > Current limitations: [docs/known-issues.md](docs/known-issues.md). Doc genres: [docs/README.md](docs/README.md).
 
 Port of [basecamp/omarchy](https://github.com/basecamp/omarchy) (`quattro` / `4.0.0.alpha`) to the
-[niri](https://github.com/YaLTeR/niri) Wayland compositor, instead of Hyprland.
+[niri](https://github.com/niri-wm/niri) Wayland compositor, instead of Hyprland.
 
 This is an installation reference for people and agents, not a success guarantee. It has not been end-to-end tested on another machine; inspect and adapt each step before running it.
 
