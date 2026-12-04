@@ -832,7 +832,7 @@
       <div class="hero-head">
         <h1 class="hero-title" data-i18n-html="hero.title">Omarchy,<br>tiled by niri.</h1>
         <div class="hero-side">
-          <p class="hero-lede" data-i18n-html="hero.lede">Xe is a working port of the <a href="https://github.com/basecamp/omarchy" target="_blank" rel="noreferrer">Omarchy</a> desktop to the <a href="https://github.com/YaLTeR/niri" target="_blank" rel="noreferrer">niri</a> Wayland compositor. It keeps the shell, rebuilds the Hyprland glue as PATH-first shims, and re-applies an idempotent overlay when the upstream checkout moves.</p>
+          <p class="hero-lede" data-i18n-html="hero.lede">Xe is a working port of the <a href="https://github.com/basecamp/omarchy" target="_blank" rel="noreferrer">Omarchy</a> desktop to the <a href="https://github.com/YaLTeR/niri" target="_blank" rel="noreferrer">niri</a> Wayland compositor. It keeps the shell, rebuilds the Hyprland glue as PATH-first shims, and re-applies an idempotent overlay when the upstream code changes.</p>
           <div class="hero-actions">
             <a class="btn btn-dark" href="https://github.com/jianlongliu/Xe/blob/quattro/docs/INSTALL.md" target="_blank" rel="noreferrer">
               <span data-i18n="hero.cta">Read the install guide</span>
@@ -849,7 +849,7 @@
 
       <div class="shot-wrap">
         <div class="glow" aria-hidden="true"></div>
-        <div class="desktop" role="img" aria-label="Illustrative Xe session: a niri desktop with a top bar, a terminal replaying the port overlay, a docs window and a niri config window." data-i18n-aria="mock.aria">
+        <div class="desktop" role="img" aria-label="Illustrative Xe session: a niri desktop with a top bar, a terminal re-applying the port overlay, a docs window and a niri config window." data-i18n-aria="mock.aria">
           <div class="desk-bar">
             <div class="desk-left">
               <span class="desk-brand">Xe</span>
@@ -873,7 +873,7 @@
                 <p><span class="p">$</span> omarchy-update --upstream</p>
                 <p class="ok">✓ upstream shell updated</p>
                 <p class="dim">› post-update hook</p>
-                <p class="dim">› replay niri.patch</p>
+                <p class="dim">› re-apply niri.patch</p>
                 <p class="out">62 files · 187 hunks · clean</p>
                 <p class="dim">› verify shims</p>
                 <p><span class="ok">hyprctl</span> <span class="dim">live</span></p>
@@ -891,7 +891,7 @@
                   <li><span class="check">✓</span> Arch + niri</li>
                   <li><span class="check">✓</span> Omarchy quattro</li>
                   <li><span class="check">✓</span> port-bin on PATH</li>
-                  <li><span class="check">✓</span> replay niri.patch</li>
+                  <li><span class="check">✓</span> re-apply niri.patch</li>
                   <li><span class="check">✓</span> log out, log in</li>
                 </ol>
                 <p class="doc-note">Read the manual before switching greetd.</p>
@@ -951,7 +951,7 @@
 <span class="m">+</span> background hook</pre>
           </div>
           <h3 data-i18n="port.overlayTitle">The overlay</h3>
-          <p data-i18n-html="port.overlayBody">A <strong>62-file / 187-hunk</strong> <code>niri.patch</code> plus update and theme hooks that replay the port after every Omarchy update.</p>
+          <p data-i18n-html="port.overlayBody">A <strong>62-file / 187-hunk</strong> <code>niri.patch</code> plus update and theme hooks that re-apply the port after every Omarchy update.</p>
         </article>
       </div>
     </div>
@@ -960,8 +960,8 @@
   <section class="section" id="update">
     <div class="wrap split">
       <div class="split-copy">
-        <h2 data-i18n="update.title">Replayed after the update.</h2>
-        <p data-i18n-html="update.body">The local `omarchy update` is a shim: by default it only runs `pacman -Syu` and leaves the Omarchy checkout alone. When the checkout moves — `omarchy-update --upstream`, or a manual pull — the post-update hook re-applies `niri.patch` and restarts the shell. If upstream has moved, you get a diff — not a silent break.</p>
+        <h2 data-i18n="update.title">What happens on an update.</h2>
+        <p data-i18n-html="update.body">The local `omarchy update` is a shim: by default it only runs `pacman -Syu` and leaves the Omarchy checkout alone. When the upstream code changes — `omarchy-update --upstream`, or a manual pull — the post-update hook re-applies `niri.patch` and restarts the shell. If upstream has moved, you get a diff — not a silent break.</p>
         <dl class="facts">
           <div><dt data-i18n="update.overlay">Overlay</dt><dd data-i18n="update.files">62 files</dd></div>
           <div><dt data-i18n="update.hunks">Hunks</dt><dd>187</dd></div>
@@ -976,7 +976,7 @@
             <p><span class="p">$</span> omarchy-update --upstream</p>
             <p class="dim">› upstream shell updated</p>
             <p class="dim">› post-update hook</p>
-            <p><span class="p">›</span> replay niri.patch</p>
+            <p><span class="p">›</span> re-apply niri.patch</p>
             <p class="out">62 files · 187 hunks · clean</p>
             <p><span class="p">›</span> verify shims</p>
             <p><span class="ok">hyprctl</span> <span class="dim">live</span></p>
@@ -1059,8 +1059,8 @@
 
   <section class="cta">
     <div class="wrap">
-      <h2 data-i18n="cta.title">Start with the map.</h2>
-      <p data-i18n="cta.body">Read the install guide, then decide whether the port fits your machine. The repository is the source of truth; this page is the picture of it.</p>
+      <h2 data-i18n="cta.title">Start with the install guide.</h2>
+      <p data-i18n="cta.body">Read it, then decide whether the port fits your machine. The repository is the source of truth; this page is an overview.</p>
       <div class="hero-actions">
         <a class="btn btn-dark" href="https://github.com/jianlongliu/Xe/blob/quattro/docs/INSTALL.md" target="_blank" rel="noreferrer">
           <span data-i18n="cta.install">Read docs/INSTALL.md</span>
@@ -1120,15 +1120,15 @@
       'nav.install': 'Install guide',
       'nav.menu': 'Open menu',
       'hero.title': 'Omarchy,<br>tiled by niri.',
-      'hero.lede': 'Xe is a working port of the <a href="https://github.com/basecamp/omarchy" target="_blank" rel="noreferrer">Omarchy</a> desktop to the <a href="https://github.com/YaLTeR/niri" target="_blank" rel="noreferrer">niri</a> Wayland compositor. It keeps the shell, rebuilds the Hyprland glue as PATH-first shims, and re-applies an idempotent overlay when the upstream checkout moves.',
+      'hero.lede': 'Xe is a working port of the <a href="https://github.com/basecamp/omarchy" target="_blank" rel="noreferrer">Omarchy</a> desktop to the <a href="https://github.com/YaLTeR/niri" target="_blank" rel="noreferrer">niri</a> Wayland compositor. It keeps the shell, rebuilds the Hyprland glue as PATH-first shims, and re-applies an idempotent overlay when the upstream code changes.',
       'hero.cta': 'Read the install guide',
       'hero.meta': 'Arch + niri <span>·</span> Omarchy quattro <span>·</span> Not a one-click installer',
-      'mock.aria': 'Illustrative Xe session: a niri desktop with a top bar, a terminal replaying the port overlay, a docs window and a niri config window.',
+      'mock.aria': 'Illustrative Xe session: a niri desktop with a top bar, a terminal re-applying the port overlay, a docs window and a niri config window.',
       'mock.clock': 'Fri 12:48',
       'mock.term': `<p><span class="p">$</span> omarchy-update --upstream</p>
                 <p class="ok">✓ upstream shell updated</p>
                 <p class="dim">› post-update hook</p>
-                <p class="dim">› replay niri.patch</p>
+                <p class="dim">› re-apply niri.patch</p>
                 <p class="out">62 files · 187 hunks · clean</p>
                 <p class="dim">› verify shims</p>
                 <p><span class="ok">hyprctl</span> <span class="dim">live</span></p>
@@ -1141,7 +1141,7 @@
                   <li><span class="check">✓</span> Arch + niri</li>
                   <li><span class="check">✓</span> Omarchy quattro</li>
                   <li><span class="check">✓</span> port-bin on PATH</li>
-                  <li><span class="check">✓</span> replay niri.patch</li>
+                  <li><span class="check">✓</span> re-apply niri.patch</li>
                   <li><span class="check">✓</span> log out, log in</li>
                 </ol>
                 <p class="doc-note">Read the manual before switching greetd.</p>`,
@@ -1152,9 +1152,9 @@
       'port.shimsTitle': 'The shims',
       'port.shimsBody': 'PATH-first replacements for the Hyprland-coupled call sites: <code>hyprctl</code>, <code>uwsm-app</code>, <code>omarchy-update</code>, picker warm-up, display text size.',
       'port.overlayTitle': 'The overlay',
-      'port.overlayBody': 'A <strong>62-file / 187-hunk</strong> <code>niri.patch</code> plus update and theme hooks that replay the port after every Omarchy update.',
-      'update.title': 'Replayed after the update.',
-      'update.body': 'The local `omarchy update` is a shim: by default it only runs `pacman -Syu` and leaves the Omarchy checkout alone. When the checkout moves — `omarchy-update --upstream`, or a manual pull — the post-update hook re-applies `niri.patch` and restarts the shell. If upstream has moved, you get a diff — not a silent break.',
+      'port.overlayBody': 'A <strong>62-file / 187-hunk</strong> <code>niri.patch</code> plus update and theme hooks that re-apply the port after every Omarchy update.',
+      'update.title': 'What happens on an update.',
+      'update.body': 'The local `omarchy update` is a shim: by default it only runs `pacman -Syu` and leaves the Omarchy checkout alone. When the upstream code changes — `omarchy-update --upstream`, or a manual pull — the post-update hook re-applies `niri.patch` and restarts the shell. If upstream has moved, you get a diff — not a silent break.',
       'update.overlay': 'Overlay',
       'update.files': '62 files',
       'update.hunks': 'Hunks',
@@ -1162,7 +1162,7 @@
       'update.term': `<p><span class="p">$</span> omarchy-update --upstream</p>
             <p class="dim">› upstream shell updated</p>
             <p class="dim">› post-update hook</p>
-            <p><span class="p">›</span> replay niri.patch</p>
+            <p><span class="p">›</span> re-apply niri.patch</p>
             <p class="out">62 files · 187 hunks · clean</p>
             <p><span class="p">›</span> verify shims</p>
             <p><span class="ok">hyprctl</span> <span class="dim">live</span></p>
@@ -1194,8 +1194,8 @@
             </div>
             <p class="lock-hint">Press Enter for face unlock, or type your password</p>`,
       'lock.caption': 'Split Lock, preview. The real surface is a full session lock.',
-      'cta.title': 'Start with the map.',
-      'cta.body': 'Read the install guide, then decide whether the port fits your machine. The repository is the source of truth; this page is the picture of it.',
+      'cta.title': 'Start with the install guide.',
+      'cta.body': 'Read it, then decide whether the port fits your machine. The repository is the source of truth; this page is an overview.',
       'cta.install': 'Read docs/INSTALL.md',
       'cta.repo': 'Browse the repository',
       'footer.tagline': 'Omarchy on niri. Named after xenon — the brightest, most unstable layer in the shim.',
@@ -1212,7 +1212,7 @@
     },
     zh: {
       'page.title': 'Xe — 运行在 niri 上的 Omarchy',
-      'page.description': 'Xe 是把 Omarchy 桌面移植到 niri Wayland 合成器的工作版本：移植后的壳层、PATH 优先的 shim，以及在上游代码更新后重放的幂等 overlay。',
+      'page.description': 'Xe 是把 Omarchy 桌面移植到 niri Wayland 合成器的工作版本：移植后的壳层、PATH 优先的 shim，以及在上游代码更新后重新应用的幂等 overlay。',
       'skip': '跳到正文',
       'nav.primary': '主导航',
       'nav.port': '移植',
@@ -1221,16 +1221,16 @@
       'nav.split': 'Split',
       'nav.install': '安装指南',
       'nav.menu': '打开菜单',
-      'hero.title': 'Omarchy，<br>由 niri 平铺。',
-      'hero.lede': 'Xe 是把 <a href="https://github.com/basecamp/omarchy" target="_blank" rel="noreferrer">Omarchy</a> 桌面移植到 <a href="https://github.com/YaLTeR/niri" target="_blank" rel="noreferrer">niri</a> Wayland 合成器的工作版本。它保留壳层，把 Hyprland 耦合改写成 PATH 优先的 shim，并在上游代码移动时重放一份<span class="nowrap">幂等</span>的 overlay。',
+      'hero.title': 'Omarchy<br>移植到 niri。',
+      'hero.lede': 'Xe 是把 <a href="https://github.com/basecamp/omarchy" target="_blank" rel="noreferrer">Omarchy</a> 桌面移植到 <a href="https://github.com/YaLTeR/niri" target="_blank" rel="noreferrer">niri</a> Wayland 合成器的工作版本。它保留壳层，把与 Hyprland 耦合的部分改写成 PATH 优先的 shim，并在上游代码更新后重新应用一份<span class="nowrap">幂等</span>的 overlay。',
       'hero.cta': '阅读安装指南',
       'hero.meta': 'Arch + niri <span>·</span> Omarchy quattro <span>·</span> 不是一键安装器',
-      'mock.aria': 'Xe 会话示意：niri 桌面，顶部状态栏、正在重放移植的终端、安装文档窗口和 niri 配置窗口。',
+      'mock.aria': 'Xe 会话示意：niri 桌面，顶部状态栏、正在重新应用 niri.patch 的终端、安装文档窗口和 niri 配置窗口。',
       'mock.clock': '周五 12:48',
       'mock.term': `<p><span class="p">$</span> omarchy-update --upstream</p>
                 <p class="ok">✓ 上游壳层已更新</p>
                 <p class="dim">› post-update 钩子</p>
-                <p class="dim">› 重放 niri.patch</p>
+                <p class="dim">› 重新应用 niri.patch</p>
                 <p class="out">62 个文件 · 187 hunk · 干净</p>
                 <p class="dim">› 校验 shim</p>
                 <p><span class="ok">hyprctl</span> <span class="dim">正常</span></p>
@@ -1243,20 +1243,20 @@
                   <li><span class="check">✓</span> Arch + niri</li>
                   <li><span class="check">✓</span> Omarchy quattro</li>
                   <li><span class="check">✓</span> port-bin 加入 PATH</li>
-                  <li><span class="check">✓</span> 重放 niri.patch</li>
+                  <li><span class="check">✓</span> 重新应用 niri.patch</li>
                   <li><span class="check">✓</span> 注销再登录</li>
                 </ol>
                 <p class="doc-note">切换 greetd 前先读手册。</p>`,
-      'mock.caption': '会话示意。命令、路径和补丁计数来自仓库。',
-      'port.title': '移植不是打补丁。是<mark>三层</mark>必须始终对得上。',
+      'mock.caption': '会话示意。命令、路径和补丁统计来自仓库。',
+      'port.title': '移植不是打个补丁。它由<mark>三层</mark>组成，必须始终对得上。',
       'port.shellTitle': '壳层',
       'port.shellBody': '应用了 niri 移植的 Omarchy Quickshell 源码：状态栏、工作区、背景，以及 <code>Niri.qml</code> 桥。',
       'port.shimsTitle': 'Shim 层',
       'port.shimsBody': '把 Hyprland 耦合的调用点换成 PATH 优先的替代实现：<code>hyprctl</code>、<code>uwsm-app</code>、<code>omarchy-update</code>、选择器预热、显示字号。',
       'port.overlayTitle': 'Overlay 层',
-      'port.overlayBody': '一份 <strong>62 文件 / 187 hunk</strong> 的 <code>niri.patch</code>，加上每次 Omarchy 更新后重放移植的 update 与主题钩子。',
-      'update.title': '更新后重放。',
-      'update.body': '本机的 `omarchy update` 是垫片：默认只跑 `pacman -Syu`，不碰 Omarchy 代码。真正移动 checkout 时——`omarchy-update --upstream`，或手动 pull——post-update 钩子会重放 `niri.patch` 并重启壳层。上游变了，你会拿到一份 diff，而不是静默损坏。',
+      'port.overlayBody': '一份 <strong>62 文件 / 187 hunk</strong> 的 <code>niri.patch</code>，加上在每次 Omarchy 更新后重新应用它的 update 与主题钩子。',
+      'update.title': '更新时会发生什么。',
+      'update.body': '本机的 `omarchy update` 是垫片：默认只跑 `pacman -Syu`，不碰 Omarchy 代码。真正更新上游代码时——跑 `omarchy-update --upstream`，或手动 pull——post-update 钩子会重新应用 `niri.patch` 并重启壳层。上游变了，你会拿到一份 diff，而不是静默损坏。',
       'update.overlay': 'Overlay',
       'update.files': '62 个文件',
       'update.hunks': 'Hunk',
@@ -1264,7 +1264,7 @@
       'update.term': `<p><span class="p">$</span> omarchy-update --upstream</p>
             <p class="dim">› 上游壳层已更新</p>
             <p class="dim">› post-update 钩子</p>
-            <p><span class="p">›</span> 重放 niri.patch</p>
+            <p><span class="p">›</span> 重新应用 niri.patch</p>
             <p class="out">62 个文件 · 187 hunk · 干净</p>
             <p><span class="p">›</span> 校验 shim</p>
             <p><span class="ok">hyprctl</span> <span class="dim">正常</span></p>
@@ -1276,15 +1276,15 @@
       'quote.text': '“这是供人和 agent 参考的安装资料，不是<span class="nowrap">成功保证</span>。”',
       'quote.source': '摘自 Xe README',
       'limits.1': `<h3>不是独立安装器</h3>
-          <p>Xe 假设你已经有 Arch、niri 和一份 Omarchy。手动步骤在 <code>docs/INSTALL.md</code>；可选包装脚本只是便利，不是契约。</p>`,
+          <p>Xe 假设你已经有 Arch、niri 和一份 Omarchy。手动步骤在 <code>docs/INSTALL.md</code>；可选包装脚本只是图个方便，不能替代手动步骤。</p>`,
       'limits.2': `<h3>只在一台机器上调过</h3>
           <p>在 ThinkPad X1 Carbon Gen 9 上开发。IR 摄像头、充电上限和 TrackPoint 相关部分是这台机器的专属——不适用的就删。</p>`,
-      'limits.3': `<h3>两个额外界面</h3>
+      'limits.3': `<h3>锁屏和登录是独立组件</h3>
           <p>Split Lock 和 Split Greeter 是独立组件，有自己的 PAM 与人脸设置。它们属于移植，但不属于壳层更新链路。</p>`,
       'limits.4': `<h3>没有端到端保证</h3>
           <p>还没有在另一台机器上端到端测过。切换登录管理器前，逐步检查并适配。</p>`,
       'split.title': '锁屏和登录也是移植的一部分。',
-      'split.body': 'Split Lock 和 Split Greeter 把 Split 设计带进会话锁和 greetd：howdy 人脸解锁、按账户同步的壁纸/配色，以及绕不过去的 PAM 门禁。它们各自带安装脚本，独立发版。',
+      'split.body': 'Split Lock 和 Split Greeter 把 Split 设计带进会话锁和 greetd：howdy 人脸解锁、按账户同步的壁纸/配色，以及不能跳过的 PAM 校验。它们各自带安装脚本，独立发版。',
       'lock.aria': 'Split Lock 预览：左侧壁纸，右侧深色登录面板，包含头像、密码框和人脸解锁提示。',
       'lock.panel': `<div class="lock-avatar">X</div>
             <p class="lock-greet">下午好</p>
@@ -1296,8 +1296,8 @@
             </div>
             <p class="lock-hint">回车人脸解锁，或直接输入密码</p>`,
       'lock.caption': 'Split Lock 预览。真实界面是全屏会话锁。',
-      'cta.title': '先看地图。',
-      'cta.body': '先读安装指南，再判断这套移植是否适合你的机器。仓库是事实来源，这页只是它的画像。',
+      'cta.title': '从安装指南开始。',
+      'cta.body': '先读安装指南，再判断这套移植是否适合你的机器。仓库是事实来源，这页只是概览。',
       'cta.install': '阅读 docs/INSTALL.md',
       'cta.repo': '浏览仓库',
       'footer.tagline': 'Omarchy on niri。命名取自氙（Xe）：shim 中间层里最亮、最不稳定、闪光炸裂的那个。',
