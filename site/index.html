@@ -450,6 +450,13 @@
     letter-spacing: -.03em;
     font-weight: 600;
   }
+  .statement-sub {
+    max-width: 760px;
+    margin: 20px 0 0;
+    color: var(--ink-2);
+    font-size: 17px;
+    line-height: 1.6;
+  }
   mark {
     background: linear-gradient(180deg, transparent 58%, rgba(79, 99, 255, .15) 58%);
     color: inherit;
@@ -777,6 +784,7 @@
     .hero { padding-top: 48px; }
     .hero-title { font-size: clamp(2.8rem, 13vw, 4rem); }
     .hero-lede { font-size: 15px; }
+    .statement-sub { font-size: 15px; }
     .hero-actions .btn { width: 100%; }
     .facts { grid-template-columns: 1fr; gap: 14px; }
     .lock-preview { aspect-ratio: 4 / 3; }
@@ -830,7 +838,7 @@
   <section class="hero" id="top">
     <div class="wrap">
       <div class="hero-head">
-        <h1 class="hero-title" data-i18n-html="hero.title">Omarchy,<br>tiled by niri.</h1>
+        <h1 class="hero-title" data-i18n-html="hero.title">Omarchy<br>on niri.</h1>
         <div class="hero-side">
           <p class="hero-lede" data-i18n-html="hero.lede">Xe is a working port of the <a href="https://github.com/basecamp/omarchy" target="_blank" rel="noreferrer">Omarchy</a> desktop to the <a href="https://github.com/YaLTeR/niri" target="_blank" rel="noreferrer">niri</a> Wayland compositor. It keeps the shell, rebuilds the Hyprland glue as PATH-first shims, and re-applies an idempotent overlay when the upstream code changes.</p>
           <div class="hero-actions">
@@ -917,7 +925,8 @@
   <section class="section" id="port">
     <div class="wrap">
       <div class="statement">
-        <h2 data-i18n-html="port.title">A port is not a patch. It is <mark>three layers</mark> that have to keep agreeing.</h2>
+        <h2 data-i18n-html="port.title">The port is <mark>three layers</mark>.</h2>
+        <p class="statement-sub" data-i18n="port.sub">The shell, the shims, and the overlay have to match the same upstream version. When upstream changes, all three are checked again.</p>
       </div>
       <div class="layers">
         <article class="layer">
@@ -1007,7 +1016,7 @@
           <p>Developed on a ThinkPad X1 Carbon Gen 9. The IR camera, charge limit, and TrackPoint bits are specific to this hardware — drop what does not apply.</p>
         </article>
         <article class="limit" data-i18n-html="limits.3">
-          <h3>Two extra surfaces</h3>
+          <h3>Two separate installs</h3>
           <p>Split Lock and Split Greeter are separate components with their own PAM and face setup. They are part of the port, not part of the shell update path.</p>
         </article>
         <article class="limit" data-i18n-html="limits.4">
@@ -1021,7 +1030,7 @@
   <section class="section" id="split">
     <div class="wrap split">
       <div class="split-copy">
-        <h2 data-i18n="split.title">The lock and login are part of the port.</h2>
+        <h2 data-i18n="split.title">The lock and login are separate.</h2>
         <p data-i18n-html="split.body">Split Lock and Split Greeter bring the Split design to the session lock and greetd: face unlock through howdy, per-account artwork, and a PAM gate that cannot be skipped. They ship as separate releases with their own install scripts.</p>
         <div class="release-links">
           <a href="https://github.com/jianlongliu/Xe/releases/tag/split-lock-v1.1.0" target="_blank" rel="noreferrer">
@@ -1082,7 +1091,7 @@
         <svg class="brand-spark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c.6 6.2 3.2 8.8 9.4 9.4-6.2.6-8.8 3.2-9.4 9.4-.6-6.2-3.2-8.8-9.4-9.4C8.8 10.8 11.4 8.2 12 2Z" fill="currentColor"/></svg>
         <span class="brand-word">Xe</span>
       </div>
-      <p data-i18n="footer.tagline">Omarchy on niri. Named after xenon — the brightest, most unstable layer in the shim.</p>
+      <p data-i18n="footer.tagline">An unofficial port of Omarchy to niri.</p>
     </div>
     <div class="footer-col">
       <h3 data-i18n="footer.project">Project</h3>
@@ -1119,7 +1128,7 @@
       'nav.split': 'Split',
       'nav.install': 'Install guide',
       'nav.menu': 'Open menu',
-      'hero.title': 'Omarchy,<br>tiled by niri.',
+      'hero.title': 'Omarchy<br>on niri.',
       'hero.lede': 'Xe is a working port of the <a href="https://github.com/basecamp/omarchy" target="_blank" rel="noreferrer">Omarchy</a> desktop to the <a href="https://github.com/YaLTeR/niri" target="_blank" rel="noreferrer">niri</a> Wayland compositor. It keeps the shell, rebuilds the Hyprland glue as PATH-first shims, and re-applies an idempotent overlay when the upstream code changes.',
       'hero.cta': 'Read the install guide',
       'hero.meta': 'Arch + niri <span>·</span> Omarchy quattro <span>·</span> Not a one-click installer',
@@ -1146,7 +1155,8 @@
                 </ol>
                 <p class="doc-note">Read the manual before switching greetd.</p>`,
       'mock.caption': 'Illustrative session. Commands, paths and patch counts come from the repository.',
-      'port.title': 'A port is not a patch. It is <mark>three layers</mark> that have to keep agreeing.',
+      'port.title': 'The port is <mark>three layers</mark>.',
+      'port.sub': 'The shell, the shims, and the overlay have to match the same upstream version. When upstream changes, all three are checked again.',
       'port.shellTitle': 'The shell',
       'port.shellBody': `Omarchy's Quickshell source with the niri port applied: the bar, workspaces, background, and the <code>Niri.qml</code> bridge.`,
       'port.shimsTitle': 'The shims',
@@ -1177,11 +1187,11 @@
           <p>Xe assumes Arch, niri, and an existing Omarchy install. The manual steps live in <code>docs/INSTALL.md</code>; the optional wrapper is a convenience, not the contract.</p>`,
       'limits.2': `<h3>Tuned on one machine</h3>
           <p>Developed on a ThinkPad X1 Carbon Gen 9. The IR camera, charge limit, and TrackPoint bits are specific to this hardware — drop what does not apply.</p>`,
-      'limits.3': `<h3>Two extra surfaces</h3>
+      'limits.3': `<h3>Two separate installs</h3>
           <p>Split Lock and Split Greeter are separate components with their own PAM and face setup. They are part of the port, not part of the shell update path.</p>`,
       'limits.4': `<h3>No end-to-end promise</h3>
           <p>It has not been tested end to end on another machine. Inspect and adapt each step before you switch your login manager.</p>`,
-      'split.title': 'The lock and login are part of the port.',
+      'split.title': 'The lock and login are separate.',
       'split.body': 'Split Lock and Split Greeter bring the Split design to the session lock and greetd: face unlock through howdy, per-account artwork, and a PAM gate that cannot be skipped. They ship as separate releases with their own install scripts.',
       'lock.aria': 'Preview of the Split Lock screen: a wallpaper on the left and a dark login panel with avatar, password field and face-unlock hint on the right.',
       'lock.panel': `<div class="lock-avatar">X</div>
@@ -1198,7 +1208,7 @@
       'cta.body': 'Read it, then decide whether the port fits your machine. The repository is the source of truth; this page is an overview.',
       'cta.install': 'Read docs/INSTALL.md',
       'cta.repo': 'Browse the repository',
-      'footer.tagline': 'Omarchy on niri. Named after xenon — the brightest, most unstable layer in the shim.',
+      'footer.tagline': 'An unofficial port of Omarchy to niri.',
       'footer.project': 'Project',
       'footer.repository': 'Repository',
       'footer.readme': 'README',
@@ -1248,7 +1258,8 @@
                 </ol>
                 <p class="doc-note">切换 greetd 前先读手册。</p>`,
       'mock.caption': '会话示意。命令、路径和补丁统计来自仓库。',
-      'port.title': '移植不是打个补丁。它由<mark>三层</mark>组成，必须始终对得上。',
+      'port.title': '移植由<mark>三层</mark>组成。',
+      'port.sub': '壳层、shim、overlay 必须对应同一个上游版本。上游一变，三层都要重新核对。',
       'port.shellTitle': '壳层',
       'port.shellBody': '应用了 niri 移植的 Omarchy Quickshell 源码：状态栏、工作区、背景，以及 <code>Niri.qml</code> 桥。',
       'port.shimsTitle': 'Shim 层',
@@ -1279,11 +1290,11 @@
           <p>Xe 假设你已经有 Arch、niri 和一份 Omarchy。手动步骤在 <code>docs/INSTALL.md</code>；可选包装脚本只是图个方便，不能替代手动步骤。</p>`,
       'limits.2': `<h3>只在一台机器上调过</h3>
           <p>在 ThinkPad X1 Carbon Gen 9 上开发。IR 摄像头、充电上限和 TrackPoint 相关部分是这台机器的专属——不适用的就删。</p>`,
-      'limits.3': `<h3>锁屏和登录是独立组件</h3>
+      'limits.3': `<h3>锁屏和登录要单独装</h3>
           <p>Split Lock 和 Split Greeter 是独立组件，有自己的 PAM 与人脸设置。它们属于移植，但不属于壳层更新链路。</p>`,
       'limits.4': `<h3>没有端到端保证</h3>
           <p>还没有在另一台机器上端到端测过。切换登录管理器前，逐步检查并适配。</p>`,
-      'split.title': '锁屏和登录也是移植的一部分。',
+      'split.title': '锁屏和登录是两个独立组件。',
       'split.body': 'Split Lock 和 Split Greeter 把 Split 设计带进会话锁和 greetd：howdy 人脸解锁、按账户同步的壁纸/配色，以及不能跳过的 PAM 校验。它们各自带安装脚本，独立发版。',
       'lock.aria': 'Split Lock 预览：左侧壁纸，右侧深色登录面板，包含头像、密码框和人脸解锁提示。',
       'lock.panel': `<div class="lock-avatar">X</div>
@@ -1300,7 +1311,7 @@
       'cta.body': '先读安装指南，再判断这套移植是否适合你的机器。仓库是事实来源，这页只是概览。',
       'cta.install': '阅读 docs/INSTALL.md',
       'cta.repo': '浏览仓库',
-      'footer.tagline': 'Omarchy on niri。命名取自氙（Xe）：shim 中间层里最亮、最不稳定、闪光炸裂的那个。',
+      'footer.tagline': 'Omarchy 到 niri 的非官方移植。',
       'footer.project': '项目',
       'footer.repository': '仓库',
       'footer.readme': 'README',
