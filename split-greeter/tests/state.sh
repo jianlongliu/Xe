@@ -21,6 +21,7 @@ BRIDGE=$GREETER/bridge/greetd-bridge.py
 
 failures=0
 note() { printf '%-34s %s\n' "$1" "$2"; }
+skip() { printf '%-34s %s\n' "$1" "SKIP ($2)"; }
 
 check() { # label, got, want
   if [ "$2" = "$3" ]; then
@@ -107,9 +108,14 @@ run_case "stalled+watchdog" "$MAINUSER" "--hang-face 8" \
   "GREETER_ATTEMPT_TIMEOUT_MS=2500 GREETER_STATE_PASSWORD=hunter2 GREETER_STATE_DELAY_MS=5000" yes yes 25
 
 # Switching accounts while the first account's scan is wedged must not leave the
-# login for the wrong user hanging.
-run_case "switch-during-stall" "$DEVUSER" "--hang-face 8" \
-  "GREETER_ATTEMPT_TIMEOUT_MS=30000 GREETER_STATE_USER=$MAINUSER GREETER_STATE_SWITCH=$DEVUSER GREETER_STATE_PASSWORD=hunter2" yes yes 25
+# login for the wrong user hanging. The picker only lists real human accounts,
+# so this case needs a second one; a machine with a single account skips it.
+if [ -n "${DEVUSER:-}" ]; then
+  run_case "switch-during-stall" "$DEVUSER" "--hang-face 8" \
+    "GREETER_ATTEMPT_TIMEOUT_MS=30000 GREETER_STATE_USER=$MAINUSER GREETER_STATE_SWITCH=$DEVUSER GREETER_STATE_PASSWORD=hunter2" yes yes 25
+else
+  skip "switch-during-stall" "needs a second human account"
+fi
 
 # Nobody types at all: the screen recovers (helper restarted) but no session is
 # handed over until a password is entered.

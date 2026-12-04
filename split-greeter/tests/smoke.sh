@@ -28,7 +28,7 @@ DEVUSER=${DEVUSER:-$(getent passwd | awk -F: '$3 >= 1000 && $3 < 65534 {print $1
 # a scratch copy of this account's real artwork.
 STATE=$HOME/.local/state/omarchy/current
 ACCOUNTS=$(mktemp -d)
-for account in "$MAINUSER" "$DEVUSER"; do
+for account in "$MAINUSER" ${DEVUSER:+"$DEVUSER"}; do
   install -d "$ACCOUNTS/$account"
   ln -sfn "$STATE/theme" "$ACCOUNTS/$account/theme"
   ln -sfn "$(readlink -f "$STATE/background" 2>/dev/null || echo "$WALLPAPER")" \
@@ -163,7 +163,11 @@ run_case "howdy-match"      "$MAINUSER" "--howdy"    "GREETER_AUTOBEGIN=1"      
 run_case "howdy-miss+pass"  "$MAINUSER" "--howdy-fail --delay 2" "GREETER_AUTOBEGIN=1 GREETER_SELFTEST_PASSWORD=hunter2" yes
 run_case "wrong-password"   "$MAINUSER" ""           "GREETER_AUTOBEGIN=1 GREETER_SELFTEST_PASSWORD=wrong"    no yes
 run_case "typed-before-prompt" "$MAINUSER" "--howdy-fail" "GREETER_SELFTEST_PASSWORD=hunter2" yes
-run_case "switch-account"   "$DEVUSER"      "--howdy"    "GREETER_AUTOBEGIN=1 GREETER_SELFTEST_PASSWORD=x GREETER_SELFTEST_PICK=$DEVUSER" yes
+if [ -n "${DEVUSER:-}" ]; then
+  run_case "switch-account"   "$DEVUSER"      "--howdy"    "GREETER_AUTOBEGIN=1 GREETER_SELFTEST_PASSWORD=x GREETER_SELFTEST_PICK=$DEVUSER" yes
+else
+  note "switch-account" "SKIP (needs a second human account)"
+fi
 
 # Enter on an empty field is what asks for a face now. Run with the default
 # (no GREETER_AUTOBEGIN), so a pass proves nothing scans until asked.
@@ -336,7 +340,11 @@ run_avatar_click_case() {
 run_avatar_click_case
 
 run_key_case "typed-password" password
-run_key_case "typed-switch"    switch
+if [ -n "${DEVUSER:-}" ]; then
+  run_key_case "typed-switch"    switch
+else
+  note "typed-switch" "SKIP (needs a second human account)"
+fi
 
 rm -rf "$ACCOUNTS"
 

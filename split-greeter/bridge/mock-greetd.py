@@ -49,6 +49,21 @@ class Configuring:
 
 CONFIGURING = Configuring()
 
+# --hang-face models ONE scan that will not resolve. A retry after the greeter's
+# watchdog drops the connection is a new scan, and howdy may answer it; hanging
+# every connection would make the watchdog unable to ever recover.
+HANG_LOCK = threading.Lock()
+HANG_TAKEN = False
+
+
+def take_hang():
+    global HANG_TAKEN
+    with HANG_LOCK:
+        if HANG_TAKEN:
+            return False
+        HANG_TAKEN = True
+        return True
+
 
 def read_exact(conn, count):
     chunks, got = [], 0
@@ -68,6 +83,24 @@ def reply(conn, message):
 
 def serve_connection(conn, args, log):
     stage = "create_session"
+    write_lock = threading.Lock()
+
+    def send(message):
+        with write_lock:
+            try:
+                reply(conn, message)
+            except OSError:
+                # The greeter may have dropped this connection while the scan
+                # was hanging; the timer that sends the secret prompt still
+                # fires, and a closed socket is not an error worth reporting.
+                pass
+
+    def prompt_after_hang():
+        nonlocal stage
+        stage = "response"
+        send({"type": "auth_message", "auth_message_type": "secret",
+              "auth_message": "Password: "})
+
     while True:
         try:
             (length,) = struct.unpack("=I", read_exact(conn, 4))
@@ -84,12 +117,12 @@ def serve_connection(conn, args, log):
                 # conversation while it still holds a half-finished one, and
                 # nothing but an explicit cancel_session gets it out of that.
                 log.append("create_session:already_configuring")
-                reply(conn, {"type": "error", "error_type": "error",
-                             "description": "a session is already being configured"})
+                send({"type": "error", "error_type": "error",
+                      "description": "a session is already being configured"})
                 return
             if args.delay:
                 time.sleep(args.delay)
-            if args.hang_face and "password" not in request:
+            if args.hang_face and "password" not in request and take_hang():
                 # A face scan that will not resolve: PAM announces the face and
                 # then goes quiet for --hang-face seconds, which is what howdy
                 # does while it hunts (5-7s on this machine, and that stall is
@@ -97,25 +130,31 @@ def serve_connection(conn, args, log):
                 # password prompt -- the connection stays open the whole time,
                 # as greetd's does -- so a password typed during the stall is
                 # still delivered on the prompt that follows.
+                #
+                # The prompt has to come from a timer: the greeter acknowledges
+                # the info message immediately, and a blocking sleep here would
+                # leave that empty response in the socket to be mistaken for
+                # the password. Only the first scan hangs; a retry after the
+                # watchdog is a new scan and gets the normal prompt.
                 log.append("create_session:hang_face")
-                reply(conn, {"type": "auth_message", "auth_message_type": "info",
-                             "auth_message": "Looking for your face"})
-                time.sleep(args.hang_face)
-                stage = "response"
-                reply(conn, {"type": "auth_message", "auth_message_type": "secret",
-                             "auth_message": "Password: "})
+                stage = "hang"
+                send({"type": "auth_message", "auth_message_type": "info",
+                      "auth_message": "Looking for your face"})
+                timer = threading.Timer(args.hang_face, prompt_after_hang)
+                timer.daemon = True
+                timer.start()
                 continue
             user_ok = request.get("username") == args.user
             if (args.howdy or args.howdy_fail) and "password" not in request:
                 log.append("create_session:howdy")
                 stage = "howdy"
-                reply(conn, {"type": "auth_message", "auth_message_type": "info",
-                             "auth_message": "Looking for your face"})
+                send({"type": "auth_message", "auth_message_type": "info",
+                      "auth_message": "Looking for your face"})
                 continue
             if args.interactive and "password" not in request:
                 log.append("auth_message:secret")
                 stage = "response"
-                reply(conn, {"type": "auth_message", "auth_message_type": "secret", "auth_message": "Password: "})
+                send({"type": "auth_message", "auth_message_type": "secret", "auth_message": "Password: "})
                 continue
             if user_ok:
                 # Real greetd's create_session carries no password field and a
@@ -125,30 +164,34 @@ def serve_connection(conn, args, log):
                 # secret prompt came back empty, and only the second attempt worked.
                 log.append("auth_message:secret")
                 stage = "response"
-                reply(conn, {"type": "auth_message", "auth_message_type": "secret",
-                             "auth_message": "Password: "})
+                send({"type": "auth_message", "auth_message_type": "secret",
+                      "auth_message": "Password: "})
                 continue
             else:
                 log.append("create_session:auth_error")
-                reply(conn, {"type": "error", "error_type": "auth_error", "description": "Authentication failed"})
+                send({"type": "error", "error_type": "auth_error", "description": "Authentication failed"})
                 return
         elif kind == "post_auth_message_response":
+            if stage == "hang":
+                # Empty acknowledgement of the info message; the secret prompt
+                # is still on its way (prompt_after_hang).
+                continue
             if stage == "howdy" and args.howdy:
                 log.append("howdy:matched")
-                reply(conn, {"type": "success"})
+                send({"type": "success"})
                 continue
             if stage == "howdy" and args.howdy_fail:
                 log.append("howdy:missed")
                 stage = "response"
-                reply(conn, {"type": "auth_message", "auth_message_type": "secret",
-                             "auth_message": "Password: "})
+                send({"type": "auth_message", "auth_message_type": "secret",
+                      "auth_message": "Password: "})
                 continue
             if request.get("response") == args.password:
                 log.append("post_auth_message_response:success")
-                reply(conn, {"type": "success"})
+                send({"type": "success"})
             else:
                 log.append("post_auth_message_response:auth_error")
-                reply(conn, {"type": "error", "error_type": "auth_error", "description": "Authentication failed"})
+                send({"type": "error", "error_type": "auth_error", "description": "Authentication failed"})
                 return
         elif kind == "start_session":
             log.append("start_session:%s" % ",".join(request.get("cmd") or []))
@@ -157,16 +200,16 @@ def serve_connection(conn, args, log):
             # greetd hands the configured session over to be scheduled, so the
             # slot is free again from here on.
             CONFIGURING.free()
-            reply(conn, {"type": "success"})
+            send({"type": "success"})
         elif kind == "cancel_session":
             log.append("cancel_session")
             CONFIGURING.free()
-            reply(conn, {"type": "success"})
+            send({"type": "success"})
             # The connection stays open: greetd answers the cancel and keeps
             # serving the loop (server.rs), which is what lets the bridge cancel
             # and then create_session on the same socket.
         else:
-            reply(conn, {"type": "error", "error_type": "error", "description": "unknown message"})
+            send({"type": "error", "error_type": "error", "description": "unknown message"})
             return
 
 
