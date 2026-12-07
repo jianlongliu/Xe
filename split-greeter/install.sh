@@ -29,7 +29,7 @@ done
 
 # Face unlock is only offered when a face tool is actually wired into PAM: with no
 # howdy, telling the design a face is configured would make Enter a dead key.
-if [ ! -e /lib/security/howdy/pam.py ]; then
+if [ ! -e /lib/security/pam_howdy.so ] && [ ! -e /lib/security/howdy/pam.py ]; then
   sed -i 's/^\( *GREETER_FACE *\)"1"/\1"0"/' "$DEST/niri.kdl"
   echo "install: howdy not found, disabled face unlock (GREETER_FACE 0)"
 fi

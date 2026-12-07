@@ -18,7 +18,7 @@
 set -euo pipefail
 
 PAM=/etc/pam.d/omarchy-lock-face
-HOWDY=/lib/security/howdy/pam.py
+HOWDY=/lib/security/pam_howdy.so
 
 dry=0
 remove=0
@@ -58,13 +58,13 @@ else
   echo "        helper into the stack anyway; install the lamp helper when you"
   echo "        want it (see the port docs, §11 greeter section)."
 fi
-echo "  models: $(ls /usr/lib/security/howdy/models/*.dat 2>/dev/null | tr '\n' ' ')"
+echo "  models: $(ls /etc/howdy/models/*.dat 2>/dev/null | tr '\n' ' ')"
 
 echo "== write $PAM"
 if ((dry)); then
   printf '  would write %s with:\n' "$PAM"
   printf '    auth optional pam_exec.so /usr/local/bin/ir-light\n'
-  printf '    auth required pam_python.so %s\n' "$HOWDY"
+  printf '    auth required %s\n' "$HOWDY"
   exit 0
 fi
 
@@ -76,7 +76,7 @@ cat > "$PAM" <<EOF
 # /etc/pam.d/greetd (ir-light lights the IR lamp, howdy decides).
 # Written by split-lock/face-pam.sh -- edit that, not this file.
 auth       optional                    pam_exec.so /usr/local/bin/ir-light
-auth       required                    pam_python.so $HOWDY
+auth       required                    $HOWDY
 account    include                     system-local-login
 EOF
 chmod 644 "$PAM"

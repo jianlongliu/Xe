@@ -87,7 +87,7 @@ pkexec ~/.local/share/omarchy/bin/omarchy-apply-lock     # 或 sudo omarchy-appl
 
 | | 用途 | PAM 服务 | 谁写 |
 |---|---|---|---|
-| dms-greeter | 登录 | `/etc/pam.d/greetd`（howdy `pam_python.so` + `/usr/local/bin/ir-light` + `system-local-login`） | dms-greeter 自带的 PAM sync；其二进制字符串只提 `/etc/pam.d/greetd`，且"externally managed → skipping DMS greeter PAM sync" |
+| dms-greeter | 登录 | `/etc/pam.d/greetd`（howdy `/lib/security/pam_howdy.so` + `/usr/local/bin/ir-light` + `system-local-login`） | dms-greeter 自带的 PAM sync；其二进制字符串只提 `/etc/pam.d/greetd`，且"externally managed → skipping DMS greeter PAM sync" |
 | 锁屏 | 会话锁 | `/etc/pam.d/omarchy-lock-password` | `omarchy-apply-lock`（安装器/升级） |
 
 - greeter 跑**自己的 niri 实例与配置**（`/etc/greetd/niri/config.kdl`：`DMS_RUN_GREETER=1`、黑底、
@@ -144,7 +144,7 @@ greetd ─► /usr/local/bin/split-greeter ─► niri -c /etc/greetd/split-gree
 
 **人脸是"回车触发"的**：设计里 `LockInput.onAccepted` 只在 `lock.faceConfigured` 为真时才在空输入上回车走人脸，
 而 Split/`DesignBase` 把这个默认成 `false`——所以 greeter 必须自己声明：`niri.kdl` 里 `GREETER_FACE "1"`（装机时
-`install.sh` 会探测 `/lib/security/howdy/pam.py`，没有就写 `"0"`，免得回车变死键）。**指纹（fido2）不参与**：
+`install.sh` 会探测 `/lib/security/pam_howdy.so`（2.x 的 `/lib/security/howdy/pam.py` 也算），没有就写 `"0"`，免得回车变死键）。**指纹（fido2）不参与**：
 fprint 只挂在 `/etc/pam.d/sudo` 与 `polkit-1` 上，greetd 这条栈没有它，设计里的 fido2 分支永远不激活。
 
 **人脸优先 = 直接用 PAM 的顺序，零额外认证代码**。`/etc/pam.d/greetd` 是 `ir-light`(optional) → `howdy`(sufficient) → `system-local-login`，于是：
@@ -291,7 +291,7 @@ greetd 重拉 greeter 时，新实例的脸扫**命中**了 → greetd 立刻又
 - **踩到的坑：`faceConfigured` 不声明，回车就是死键。** 设计里回车走不走人脸看 `lock.faceConfigured`，
   而 Split/`DesignBase` 默认 `false`，宿主不声明就永远是 `false`——症状与"回车没反应"一模一样，但成因完全不同
   （§11.13 是密码文本没接上，这里是分支条件不成立）。现在 `niri.kdl` 写 `GREETER_FACE "1"`，
-  `install.sh` 探测 `/lib/security/howdy/pam.py`，没有就改成 `"0"`（免得在一台没装如何的机器上留个死键）。
+  `install.sh` 探测 `/lib/security/pam_howdy.so`（或 2.x 的 `pam.py`），没有就改成 `"0"`（免得在一台没装如何的机器上留个死键）。
 - **不回退"人脸优先"的收益**：①人从镜头前路过不会被登进去；②自动扫脸其实**掩盖了密码路径到底通不通**
   （修那个 bug 时它一直把症状伪装成"人脸失败"）。代价：要抬手按一下回车。
 - **指纹不参与**：fprint 只挂在 `/etc/pam.d/sudo` 与 `/etc/pam.d/polkit-1` 上（用户自己分的），
@@ -421,20 +421,20 @@ Omarchy 的锁层从 `hyprctl -j monitors` 读两个字段，shim 之前都在�
 
 **用户原话**：「锁屏加上 howdy 和用户头像」。两条缺口在早期勘察里就写明了：`/etc/pam.d/omarchy-lock-password` 里没有 howdy 行；插件 `DesignBase.qml` 的 `faceConfigured` 写死 `false`、`avatarUrl` 没人喂（不读 accountsservice）。
 
-**人脸 = 回车触发，不是自动扫脸。** 本机实测单次 howdy **5~7 秒**：每次都要重新加载 38MB 的 SFace ONNX 模型（命中约 5s；未命中约 7s，`timeout=3` 之后 `compare.py` exit 11）。连续重试 = 相机 + 一个 python 进程常开，而且"人从镜头前走过就解锁"—— 用户 2026-09-19 已在 greeter 上定过同一条规则（§11.14），这里照办。
+**人脸 = 回车触发，不是自动扫脸。** 单次要开相机、走一遍 howdy 的进程序列。连续重试 = 相机 + 一个 python 进程常开，而且"人从镜头前走过就解锁"—— 用户 2026-09-19 已在 greeter 上定过同一条规则（§11.14），这里照办。howdy 3.0.2 起改用 dlib 管线（22MB resnet + 8.8MB landmarks，不再加载 2.x 的 38MB SFace ONNX），单次仍是秒级。
 
-**人脸走独立 PAM 服务，不塞进密码栈。** `/etc/pam.d/omarchy-lock-face` = `ir-light`(optional) → `pam_python.so /lib/security/howdy/pam.py`(required) → `account include system-local-login`，模块顺序照抄 `/etc/pam.d/greetd`（`ir-light` 点亮 IR 灯，防"image too dark"）。理由：howdy 在相机被占/没模型时**没有客户端超时**，塞进 `omarchy-lock-password` 就可能连"打密码"这条唯一后路一起拖住（§11.12 正是这个病）。独立服务失败只损失人脸路径。
+**人脸走独立 PAM 服务，不塞进密码栈。** `/etc/pam.d/omarchy-lock-face` = `ir-light`(optional) → `/lib/security/pam_howdy.so`(required) → `account include system-local-login`，模块顺序照抄 `/etc/pam.d/greetd`（`ir-light` 点亮 IR 灯，防"image too dark"）。理由：howdy 在相机被占/没模型时**没有客户端超时**，塞进 `omarchy-lock-password` 就可能连"打密码"这条唯一后路一起拖住（§11.12 正是这个病）。独立服务失败只损失人脸路径。
 
 - 生成器：`split-lock/face-pam.sh`（`sudo ./face-pam.sh`；`--remove` 回滚；`--dry-run` 预览）。**不碰** `omarchy-apply-lock`（上游脚本，`omarchy update` 会覆盖）——它只重写 password/fingerprint 两个文件，不会动我们这个。
 - `install.sh` 只**报告**它在不在：不在就 `faceConfigured` 探针为 false、人脸入口自己藏起来，锁照常能用（装了 howdy 但没 enroll 的机器也一样）。
-- 探针（Service.qml 里一句 `bash -c`）：PAM 文件 + `/lib/security/howdy/pam.py` + **本账户的模型** `/lib/security/howdy/models/$USER.dat` 三样齐才 `faceConfigured=true`。⚠ howdy 的模型与 `config.ini` 都在 **`/usr/lib/security/howdy/`**（`compare.py` 用 `dirname(__file__)` 定位）；`/etc/howdy/config.ini` 是一份陈旧副本，别去改那个。
+- 探针（Service.qml 里一句 `bash -c`）：PAM 文件 + `/lib/security/pam_howdy.so` + **本账户的模型** `/etc/howdy/models/$USER.dat` 三样齐才 `faceConfigured=true`（2.x 的 `pam.py` / `models/` 旧路径也认）。howdy 3.x 的模型与 `config.ini` 都在 **`/etc/howdy/`**；2.x 时代在 `/usr/lib/security/howdy/`，升级后旧配置只留成 `.pacsave`。
 - 交互：空输入框回车 → 扫描（设计里 `LockInput.onAccepted` 本来就有这条分支，**宿主从前没接**）→ 提示行变 "Look at the camera…"；命中即解锁；未命中 → 提示行 4 秒 "Face not recognized"，**不自动重试**；**一开始打字就 abort 扫脸**（打字 = 密码路径，不跟相机抢同一次解锁）。扫脸期间密码框照常可用。
 - 头像：探测链 `~/.config/omarchy/lock-avatar.{png,jpg,jpeg,webp}` → `~/.face` → `~/.face.icon` → `/var/lib/AccountsService/icons/$USER`（最后一条就是本机的账户图片，与 greeter 同源），喂给设计里**本来就存在**的 `Avatar` 组件 —— `Split.qml` 一直画着它，只是从前没人喂 `avatarPath`，所以永远显示首字母圆牌。
 - 文案：提示行改成锁屏的说法（那句 "Press Enter to log in" 是从 greeter 带过来的）。有脸 → `󰱻  Press Enter for face unlock, or type your password`；脸+指纹都有 → 提指纹；都没有 → `Press Enter to unlock`。
 
 **验证（全部不锁会话，2026-09-20 实测通过）**
 
-- **PAM 栈（最强证据）**：`pamtester omarchy-lock-face $USER authenticate` → `successfully authenticated`，howdy 回 `Identified face as 主账户`。这条绕开 UI 与锁面，直接证明 `ir-light` → `pam_python`/howdy → 成功这条链是通的。
+- **PAM 栈（最强证据）**：`pamtester omarchy-lock-face $USER authenticate` → `successfully authenticated`，howdy 回 `Identified face as 主账户`。这条绕开 UI 与锁面，直接证明 `ir-light` → `pam_howdy` → 成功这条链是通的。
   ⚠ `pamtester` **不在官方仓库**（`pacman -S extra/pamtester` → target not found），在 **AUR**：`paru -G pamtester` → `makepkg -f` → `pkexec pacman -U pamtester-0.1.2-4-x86_64.pkg.tar.zst`（本机已装）。
 - `cd split-lock && ./tests/state.sh` → 15 项全过（新增：人脸开关到视图、头像 URL 与版本击穿、**空回车走设计自己的分支**发出 `faceRequested`、提示行文案、`hintOverride` 覆盖）。
 - `omarchy-shell lock preview` + `grim` 截图：右侧面板从上到下 头像（165px 实高）→ 问候 → 用户名 → 密码框 → 提示行全部画出；头像区与 `/var/lib/AccountsService/icons/$USER`（缩到 168×168）**平均像素差 5.6/255**、stddev 66.0 vs 68.9 —— 就是那张账户图片，不是首字母圆牌。

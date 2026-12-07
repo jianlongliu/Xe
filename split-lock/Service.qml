@@ -543,10 +543,11 @@ Item {
 
   // PORT (split-lock): howdy, not facelock -- so the probe asks for the three
   // things a scan actually needs: the PAM service, the module, and a model for
-  // *this* user (howdy keeps models as <user>.dat next to its own code).
+  // *this* user. howdy 3.x ships pam_howdy.so and keeps models under
+  // /etc/howdy/models; 2.x used pam.py and kept them next to its own code.
   Process {
     id: faceCheckProc
-    command: ["bash", "-c", "if [[ -f /etc/pam.d/omarchy-lock-face ]] && [[ -f /lib/security/howdy/pam.py ]] && [[ -f /lib/security/howdy/models/$USER.dat ]]; then echo yes; else echo no; fi"]
+    command: ["bash", "-c", "if [[ -f /etc/pam.d/omarchy-lock-face ]] && { [[ -f /lib/security/pam_howdy.so ]] || [[ -f /lib/security/howdy/pam.py ]]; } && { [[ -f /etc/howdy/models/$USER.dat ]] || [[ -f /lib/security/howdy/models/$USER.dat ]]; }; then echo yes; else echo no; fi"]
     stdout: StdioCollector { id: faceCheckStdout; waitForEnd: true }
     onExited: {
       root.faceConfigured = String(faceCheckStdout.text || "").trim() === "yes"

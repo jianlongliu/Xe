@@ -45,7 +45,7 @@ FACE_PAM=/etc/pam.d/omarchy-lock-face
 # re-read of both. EXPECTED_SERVICE_MD5 is our own file, so an accidental edit
 # to the installed copy gets caught too.
 UPSTREAM_SERVICE_MD5=a2f85612e11c7e2c39cdab0a43e8d9a0
-EXPECTED_SERVICE_MD5=fbf03b5a5d1ea4c23447d50de62ff0f9
+EXPECTED_SERVICE_MD5=da313d62206d111300d195f675315b56
 
 dry=0
 stage=0
