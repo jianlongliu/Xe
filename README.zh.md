@@ -55,6 +55,7 @@ Arch + niri 登录会话、并且**已经装好 Omarchy**（或者你会先装 O
 | **屏幕** | 五档分辨率/字号档位是按本机面板（ThinkPad `CSO1411`）调的 | 按自己的面板重算档位 |
 | **触摸板 / 小红点** | `input.kdl` 开了 **`dwtp`**（用 TrackPoint 时忽略触控板输入）；Fn 触摸板开关改由写 `~/.config/niri/input-toggle-touchpad.kdl` 实现——本机 `thinkpad_acpi` 的 `hotkey_bios_enabled = 0`，Fn 键不发事件，而 niri 不认识 `KEY_TOUCHPAD_TOGGLE` | 没有小红点的机器上 `dwtp` 与这个开关都没意义，按需删掉 |
 | **电源 / 电池** | 用 **TLP** 而非 `power-profiles-daemon`（垫片回落到 TLP 的 D-Bus 接口）；`/etc/tlp.conf` 把 `CPU_BOOST_ON_SAV` 改成 1（powersave 也允许睿频）。充电上限走上游 `omarchy-battery-limit`（UPower），不再有本地 TLP 档位；旧的 TLP 充电上限 UI 已于 2026-12-11 退役 | 没有硬件/UPower 支持就没有充电上限；TLP 与睿频取向按自己口味 |
+| **UEFI 启动画面** | Plymouth `arch-breeze` + Arch logo（`/etc/plymouth/plymouthd.conf`）；`omarchy-splashd` 未安装。上游原生 splash 会替换 Plymouth，并自带 `etc/plymouth/plymouthd.conf` 的 `Theme=omarchy`；不要跑 splash migration、不要加 `omarchy-splash` 的 initramfs hook、不要覆盖这个文件。`default/splash/` 只是未激活文件 | 保留自己的 Plymouth 主题/logo；不要装 `omarchy-splashd`；主题真被改了就用 `plymouth-set-default-theme arch-breeze -R` 切回 |
 | **Intel 平台** | `install/hardware/intel/thermald.sh`、`default/systemd/system-sleep/keyboard-backlight`（挂起前后处理键盘背光） | 按平台取舍 |
 
 仓库之外还有一层机器专属改动（`~/.config` 覆盖、`/etc/tlp.conf`、polkit 规则等），逐条清单与回退方式见 `docs/local-overrides.md`。
