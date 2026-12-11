@@ -242,9 +242,7 @@ Qt 6.12 已解钉并在真实会话验收；此前的黑 bar 报告在受控测�
 
 > 汇总索引：[docs/known-issues.md](docs/known-issues.md)。
 
-- **8 条迁移待跑**（4.6 合并后 226 条；已跑 49，遗弃 169 条机型/Hyprland/port bar/特定 app/可选包）。剩余：输入法 1、浏览器默认 1、等待 `omarchy-settings` unit 6。遗弃清单在 `~/.local/state/omarchy/migrations/ABANDONED.md`；
-  42 条动 Hyprland 或 uwsm。已跑 6 条面向用户的（bar 布局拆分、壁纸重编号、Fcitx 主题、Chromium
-  覆盖滚动条）。其余在 `docs/upstream.md` §8.23 有分类账。
+- **0 条迁移待跑**：2026-12-11 把 4.6 留下的 8 条全部标为 abandoned——输入法默认（用户只用自建万象/Rime）、浏览器默认策略（可选，需 root 写 `/etc`）、以及 6 条等待未安装的 `omarchy-settings` 的 unit/drop-in。遗弃清单在 `~/.local/state/omarchy/migrations/ABANDONED.md`；见 `docs/upstream.md` §8.40。
 - **niri 上 `GDK_SCALE` 的效果未验收**。上游是 `omarchy-hyprland-monitor-scaling` 设的，而那个脚本只在
   Hyprland 下跑；没有它，GTK 应用（nautilus）在 2.0 输出上会按 1× 渲染。`~/.config/niri/config.kdl`
   的 `environment {}` 里已加 `GDK_SCALE "2"` —— **需要重启会话，reload 无效** —— 视觉结果尚未验收。

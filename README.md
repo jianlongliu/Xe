@@ -298,10 +298,8 @@ Qt 6.12 is un-pinned and verified on the live session; the earlier black-bar rep
 
 > Consolidated index: [docs/known-issues.md](docs/known-issues.md).
 
-- **8 migrations pending** after the 4.6 merge (226 originally; 49 run, 169 abandoned as
-  machine/Hyprland/port-bar/app/optional-package). Remaining: 1 input-method, 1 browser-default,
-  and 6 waiting for `omarchy-settings` units. The abandoned list is in
-  `~/.local/state/omarchy/migrations/ABANDONED.md`; see `docs/upstream.md` §8.30.
+- **0 migrations pending** after the 2026-12-11 triage. The eight 4.6 leftovers were abandoned: input-method defaults (the user runs a custom Wanxiang/Rime setup), the browser-default policy (optional; needs root `/etc` writes), and six waiting for the uninstalled `omarchy-settings` package. The abandoned list is in
+  `~/.local/state/omarchy/migrations/ABANDONED.md`; see `docs/upstream.md` §8.40.
 - **`GDK_SCALE` effect is unverified.** `omarchy-hyprland-monitor-scaling` is what sets it upstream, and
   that script only runs under Hyprland. Without it, GTK apps (nautilus) would render at 1× against a 2.0
   output. `~/.config/niri/config.kdl` now carries `GDK_SCALE "2"` in its `environment {}` block —

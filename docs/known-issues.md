@@ -1,6 +1,6 @@
 # 已知问题与限制
 
-> **体裁**：现状索引（读者：使用者 / 维护者）。**核对**：2026-11-27（更新运行树基线与待处理 migration 数，其余未逐项复测）。
+> **体裁**：现状索引（读者：使用者 / 维护者）。**核对**：2026-12-11（migration 已清零；其余未逐项复测）。
 > 只列当前仍成立或尚未验收的限制；已修项见各卷与 [README](../README.md)。
 > 细节以「权威记录」为准，本文不重复推导过程。
 
@@ -20,7 +20,7 @@
 
 | 问题 | 影响 | 现状 / 绕过 | 权威记录 |
 |---|---|---|---|
-| 8 个 migration 待处理 | 部分上游功能与修复未落地 | 合并后 226；已跑 49、遗弃 169（机型/Hyprland/bar/特定 app/可选包，清单在 `~/.local/state/omarchy/migrations/ABANDONED.md`），余 8：输入法 1、浏览器默认 1、等待 `omarchy-settings` unit 6 | [README Open items](../README.md) · [upstream](upstream.md) |
+| Migration 已清零 | 无待处理项 | 2026-12-11 把 4.6 留下的 8 条全部标为 abandoned：输入法（用户自建万象/Rime）、浏览器默认策略（可选/需 root）、6 条等待未安装的 `omarchy-settings` | [README Open items](../README.md) · [upstream §8.40](upstream.md) |
 | 多屏 / 旋转 / 热插拔未验收 | 双屏同号工作区、输出旋转行为未知 | 单屏已验收；niri 的 `mode` / `transform` / `position` 适配与 `monitor.kdl` 持久化垫片已进（2026-12-03，同值 live 写入 + 读回通过），仍缺双屏 / 旋转真机验收 | [README](../README.md) · [shims](shims.md) |
 | 登录 / 锁屏 / 挂起 / 重启未复验 | 本轮源码同步后没有端到端证据 | 历史验收不能替代本次验收 | [README](../README.md) |
 | 初次安装 / 覆盖层自动检查未闭环 | 干净机器安装可能缺步骤 | 正反向 `git apply --check` 已过，但缺完整安装路径闸门 | [README](../README.md) |

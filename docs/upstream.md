@@ -1,6 +1,6 @@
 # 上游跟进 — Omarchy on niri 卷（upstream）
 
-> **2026-12-11 当前状态**：运行树已通过 `sync/dfd-lowrisk` 部分同步到上游 `quattro` tip `dfd243718`（shell、menu、安全/电池脚本与 agent CLI；vendored 源码快照仍为 `2ebf5971a`，全量 FF 未做）。`niri.patch` 为 210 文件 / 919 hunk / 28160 行、md5 `63f410f39cd681db9b7fded0b5539a5c`；运行树 `--reverse --check` 与干净 `2ebf5971a` 上 `git apply --check` 双过。`omarchy-menu.jsonc` 已合入并在用户 `shell.json` 启用。Migration 分流未在本轮重跑；上次记录为 8 条待跑（已跑 49、遗弃 169），见 [已知问题](known-issues.md)。本卷下方保留各阶段历史快照，不应把旧记录当作当前验收结果。
+> **2026-12-11 当前状态**：运行树已通过 `sync/dfd-lowrisk` 部分同步到上游 `quattro` tip `dfd243718`（shell、menu、安全/电池脚本与 agent CLI；vendored 源码快照仍为 `2ebf5971a`，全量 FF 未做）。`niri.patch` 为 210 文件 / 919 hunk / 28160 行、md5 `63f410f39cd681db9b7fded0b5539a5c`；运行树 `--reverse --check` 与干净 `2ebf5971a` 上 `git apply --check` 双过。`omarchy-menu.jsonc` 已合入并在用户 `shell.json` 启用。Migration 分流已清零：4.6 留下的 8 条于 2026-12-11 全部标为 abandoned（输入法自定义、浏览器策略可选、6 条缺 `omarchy-settings`），`omarchy-migrate --pending` 为空，见 §8.40。本卷下方保留各阶段历史快照，不应把旧记录当作当前验收结果。
 
 > 文档只有一份：本文件（`docs/upstream.md`）。
 > 本卷 2026-09-20 从 `docs/omarchy-on-niri-port.md` 抽出（模块化拆分），**编号一律沿用原号** ——
@@ -976,3 +976,13 @@ bar 仍无法用 region 抗锯齿：niri 的 `ext_background_effect` 遮罩在�
 **验证**：`menu-test`、`menu-guards`、`menu-images`、`menu-plugin`、`menu-guard-budget`、`keybindings-menu` 全过；`menu-open-budget` 的 scratch shell 图层映射失败，属测试夹具/scratch 环境问题。真机 `omarchy.menu` 打开根菜单截图确认 Apps / Appearance / Trigger / Setup / Install / Remove / Update / Learn / System 正常。补丁 210 文件 / 919 hunk / 28160 行、md5 `63f410f39cd681db9b7fded0b5539a5c`；运行树 reverse-check 与干净 `2ebf5971a` forward-check 双过。
 
 **边界**：`menu-open-budget` 未过；zh-TW 及其他语言的 `menu.json` 未同步，缺键回落英文。
+
+### 8.40 Migration 清零（2026-12-11）
+
+**背景**：4.6 合并后 pending 226，已跑 49、遗弃 169，余 8：输入法 1、浏览器默认 1、6 条等待 `omarchy-settings` 的 unit/drop-in。
+
+**处置**：8 条全部标为 abandoned（空 marker + `ABANDONED.md`）：输入法默认用自建万象/Rime，不装 Mozc/Hangul/Chewing；浏览器默认策略可选，本机没有策略目录或 `*-flags.conf`，且需要 root 写 `/etc`；其余 6 条所需 unit/drop-in 全缺，`omarchy-settings` 未安装。未执行任何 migration。
+
+**验证**：`omarchy-migrate --pending` 无输出、exit 1（空）。状态 marker 在 `~/.local/state/omarchy/migrations/`，遗弃原因在 `ABANDONED.md`。
+
+**边界**：以后安装 `omarchy-settings` 并想恢复那 6 条时，删对应 marker 再跑；LUKS/splash 仍不在本轮。
