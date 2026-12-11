@@ -54,6 +54,7 @@ run_stub() { # <uwsm-app args...> -> waits for the stub, echoes its recorded arg
 
 check "argv passes through after --"      "$(run_stub -- "$tmp/stub" a b c)"  "a b c"
 check "uwsm-app's own options are dropped" "$(run_stub --app-name=x --unit-name=y -- "$tmp/stub" z)" "z"
+check "property option with separate value" "$(run_stub -p OOMPolicy=continue -- "$tmp/stub" p)" "p"
 check "no -- separator still works"        "$(run_stub "$tmp/stub" q)"         "q"
 
 "$SHIM" -- >/dev/null 2>"$tmp/err"; rc=$?

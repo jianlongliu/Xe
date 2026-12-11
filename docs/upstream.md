@@ -986,3 +986,13 @@ bar 仍无法用 region 抗锯齿：niri 的 `ext_background_effect` 遮罩在�
 **验证**：`omarchy-migrate --pending` 无输出、exit 1（空）。状态 marker 在 `~/.local/state/omarchy/migrations/`，遗弃原因在 `ABANDONED.md`。
 
 **边界**：以后安装 `omarchy-settings` 并想恢复那 6 条时，删对应 marker 再跑；LUKS/splash 仍不在本轮。
+
+### 8.41 Menu launcher fix: uwsm-app property args（2026-12-12）
+
+**问题**：dfd 的 launcher 调 `uwsm-app -p OOMPolicy=continue -- ...`；`port-bin/uwsm-app` 只 `shift` 掉 `-p`，把 `OOMPolicy=continue` 当命令 exec。`Setup > Monitors`、`Update > System`、`Update > AUR` 共用这条链，全部静默失败。
+
+**修复**：`port-bin/uwsm-app` 对 `-p`/`--property` 及其他带独立值的 uwsm-app 选项连值一起跳过；补了 `property option with separate value` 回归测试并安装到 `~/bin`。运行树的 `bin/omarchy-launch-terminal` 也换成 dfd 版（解析 `--dir` / `--app-id` / `-e`），并收进 `niri.patch`。
+
+**验证**：`port-bin/tests/test-uwsm-app-shim.sh` 14/14；`omarchy-launch-tui nvim --version` 与 `omarchy-launch-floating-terminal-with-presentation 'echo hi'` 均 rc=0。补丁 211 文件 / 925 hunk / 28340 行、md5 `c7de9c82a46b41d42c983bf00977546e`；运行树 reverse-check 与干净 `2ebf5971a` forward-check 双过。
+
+**边界**：没有重跑完整菜单点击；已实测两条 launcher 路径。

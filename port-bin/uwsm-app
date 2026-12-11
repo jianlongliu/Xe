@@ -44,9 +44,19 @@ case "${1:-}" in
     ;;
 esac
 
-# Drop uwsm-app's own options (--app-name=…, --unit-name=…, …) and the `--` separator.
+# Drop uwsm-app's own options and their separate values. `-p`/`--property`
+# takes the next argument (the launchers pass `-p OOMPolicy=continue`); leaving
+# the value behind made the shim exec `OOMPolicy=continue` as the command.
 while (($#)) && [[ $1 == -* ]]; do
-    shift
+    case $1 in
+        -p | --property | -a | --app-name | -u | --unit-name | -d | --description | --slice | --type)
+            shift
+            (($#)) && shift
+            ;;
+        *)
+            shift
+            ;;
+    esac
 done
 if (($#)) && [[ $1 == "--" ]]; then
     shift
