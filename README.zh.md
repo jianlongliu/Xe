@@ -54,7 +54,7 @@ Arch + niri 登录会话、并且**已经装好 Omarchy**（或者你会先装 O
 | **红外人脸解锁** | `split-lock/ir-light` 点亮本机 Chicony IR 摄像头（`04f2:b6ea`）：写死 `open("/dev/video2")` + UVC 扩展单元 `unit=13 selector=14` | 改这两处；PAM 里是 `optional`，写错只是灯不亮，不会把人锁在外面 |
 | **屏幕** | 五档分辨率/字号档位是按本机面板（ThinkPad `CSO1411`）调的 | 按自己的面板重算档位 |
 | **触摸板 / 小红点** | `input.kdl` 开了 **`dwtp`**（用 TrackPoint 时忽略触控板输入）；Fn 触摸板开关改由写 `~/.config/niri/input-toggle-touchpad.kdl` 实现——本机 `thinkpad_acpi` 的 `hotkey_bios_enabled = 0`，Fn 键不发事件，而 niri 不认识 `KEY_TOUCHPAD_TOGGLE` | 没有小红点的机器上 `dwtp` 与这个开关都没意义，按需删掉 |
-| **电源 / 电池** | 用 **TLP** 而非 `power-profiles-daemon`（垫片回落到 TLP 的 D-Bus 接口）；`/etc/tlp.conf` 把 `CPU_BOOST_ON_SAV` 改成 1（powersave 也允许睿频）；电源面板新增**充电上限**档位（ThinkPad 保养模式），经窄口径 polkit 规则 `etc/polkit-1/rules.d/49-tlp.rules` 写入 | 非 ThinkPad 固件没有这个充电档位；TLP 与睿频取向按自己口味 |
+| **电源 / 电池** | 用 **TLP** 而非 `power-profiles-daemon`（垫片回落到 TLP 的 D-Bus 接口）；`/etc/tlp.conf` 把 `CPU_BOOST_ON_SAV` 改成 1（powersave 也允许睿频）。充电上限走上游 `omarchy-battery-limit`（UPower），不再有本地 TLP 档位；旧的 TLP 充电上限 UI 已于 2026-12-11 退役 | 没有硬件/UPower 支持就没有充电上限；TLP 与睿频取向按自己口味 |
 | **Intel 平台** | `install/hardware/intel/thermald.sh`、`default/systemd/system-sleep/keyboard-backlight`（挂起前后处理键盘背光） | 按平台取舍 |
 
 仓库之外还有一层机器专属改动（`~/.config` 覆盖、`/etc/tlp.conf`、polkit 规则等），逐条清单与回退方式见 `docs/local-overrides.md`。
@@ -217,7 +217,7 @@ cd Xe
 | Shell / menu（2026-12-11） | 运行树 shell 换到 `dfd2437`；6 个 QML 冲突已解；菜单定义与 en/zh-CN 翻译合入；`omarchy.menu` 已在用户 `shell.json` 启用 |
 | 安全 / 电池（2026-12-11） | 跟上游 `omarchy-security-*`、TPM/LUKS 与 voice 命令，新增 `omarchy-battery-limit` / `omarchy-battery-usage`；本地 TLP 充电上限 UI 退役 |
 | 通知霜化 | 上游把通知表面改窄并丢了客户端区域，layer 规则只剩 `xray` ⇒ 完全无霜化。恢复为客户端 `Region` + 规则里 `blur true` |
-| Apps 网格霜化 | 上游新增的 `omarchy.dock` 网格铺满屏幕、在 Hyprland 上靠 `ignore_alpha`。补了客户端区域 + `omarchy-dock-apps` 的 layer 规则。**dock 本体已禁用**（`disabledPlugins`）：上游画的 dock 完全没有背景板（`color: "transparent"`，图标后面没有任何 `Rectangle`），默认 pinned 的应用本机又基本没装 |
+| Apps 网格霜化 | 上游新增的 `omarchy.dock` 网格铺满屏幕、在 Hyprland 上靠 `ignore_alpha`。补了客户端区域 + `omarchy-dock-apps` 的 layer 规则。dock 作为 first-party service 是启用的；本机没有自定义 pinned，上游默认 pins 里的应用本机基本没装 |
 | bar 图标居中 | `OpticalGlyph` 报的是**旋转前**的墨迹中心，pocket 的标记展开时转 90° ⇒ 按没转的位置摆。另外 `BarIconButton` 新增 `contentOffsetY`，给墨迹远矮于行盒的字形用 |
 | 截图 | 退回合并前的 satty 版 —— 见下节 |
 | 系统动作（`omarchy-system`） | 上游统一入口的 logout 走 `uwsm stop`，niri 上没有 uwsm：所有窗口先关掉，再报「Logout failed」。现在 logout 改为请求合成器退出（`niri msg action quit --skip-confirmation`），并把 `NIRI_SOCKET`、`XDG_CURRENT_DESKTOP` 传进 detach 出去的 worker —— 缺任何一个，worker 里都选不到 niri 分支 |
@@ -229,7 +229,7 @@ cd Xe
 |---|---|
 | `Style.qml` 里的 bar 尺寸 token | 上游已原生提供 `icon-font` / `icon-slot` / `icon-canvas` / `status-slot` / `notch-height` / `icon-size`，本地补丁是严格子集 |
 | 霜化之外的 bar 装饰（投影、顶边高光、强制 12px 圆角） | 顶边高光保留；compositor 投影 2026-11-27 已移除（浮栏外会读成一层背景）；圆角跟随 `Style.cornerRadius` |
-| OSD 的卡片化表面 | 上游把 OSD 迁到 `OverlayWindow`，而后者要求全屏表面；卡片化版本渲染出来是空白 |
+| OSD 走 `OverlayWindow` | 上游把 OSD 迁到全屏 `OverlayWindow`；移植保留卡片大小的 `PanelWindow`，避免合成器侧模糊糊满整屏 |
 | 经 `popupColumn` 的通知霜化 | 该元素上游已不存在，表面现在是窄条带 |
 | `omasnap`、`monologue`、`hype`、`signed` | Qt 6.12 已于 2026-11-11 解钉，旧的 6.11 阻塞不再成立。`omasnap` 仍硬依赖 `hyprland`，不做 niri 版；另外三件未安装、未重测。同批目前只有 `disktree-bin` 在跑 |
 
@@ -256,12 +256,13 @@ Qt 6.12 已解钉并在真实会话验收；此前的黑 bar 报告在受控测�
 
 ### 测试套件：剩下的都留给上游
 
-`./test/shell` 跑 411 个文件。凡是移植自身造成的失败都已修好；下表是仍然失败的项，**故意不动**，
+`./test/shell` 跑 `test/shell.d/*-test.sh` 共 281 个文件。凡是移植自身造成的失败都已修好；下表是仍然失败的项，**故意不动**，
 理由是不该在这个仓库里绕过上游的问题。
 
 | 测试 | 为什么不在这里修 |
 |---|---|
-| `bar-startup-budget`、`lock-appear-budget`、`menu-open-budget`、`panel-open-budgets` | 它们靠 `hyprctl -j layers` 判断图层，而 niri 只报 namespace / level / output，不报 pid 和尺寸。`require_hyprland_layers` 在 niri 上跳过，Hyprland 上照跑 |
+| `bar-startup-budget`、`lock-appear-budget`、`panel-open-budgets` | 它们靠 `hyprctl -j layers` 判断图层，而 niri 只报 namespace / level / output，不报 pid 和尺寸。`require_hyprland_layers` 在 niri 上跳过，Hyprland 上照跑 |
+| `menu-open-budget` | scratch shell 在本机 niri 环境里始终没把 `omarchy-menu` 图层报成 mapped；真机菜单能打开。这里不修 |
 | `nvidia-kms-migration` | 模拟移植不涉及的 NVIDIA 硬件。其夹具从不写 `00-omarchy-hooks.conf`，条件判断读到空 `HOOKS`，于是在混合显卡机器上误判要重建 |
 | `hardware-quirks` | 上游安装编排问题：`install/hardware/input-group.sh` 在 `6194f4606` 上没有任何脚本调用 |
 | `background-intro-lifecycle` | `BackgroundIntro.qml` 与上游逐字节一致，是夹具自己的 retint 断言不过 |

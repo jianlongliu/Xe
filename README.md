@@ -62,7 +62,7 @@ port, the repo carries machine-specific customisations:
 | **IR face unlock** | `split-lock/ir-light` lights this machine's Chicony IR camera (`04f2:b6ea`): it hardcodes `open("/dev/video2")` and the UVC extension unit `unit=13 selector=14` | Those two values. The PAM hook is `optional`, so a wrong device only means the light never comes on |
 | **Display** | The five resolution / text-size tiers are tuned for this panel (ThinkPad `CSO1411`) | Recompute the tiers for your own panel |
 | **Touchpad / TrackPoint** | `input.kdl` enables **`dwtp`** (disable-while-trackpointing); the Fn touchpad toggle is implemented by writing `~/.config/niri/input-toggle-touchpad.kdl`, because this machine's `thinkpad_acpi` reports `hotkey_bios_enabled = 0` (no Fn event) and niri has no `KEY_TOUCHPAD_TOGGLE` | `dwtp` and that toggle are meaningless without a TrackPoint — drop them |
-| **Power / battery** | TLP instead of `power-profiles-daemon` (the shims fall back to TLP's D-Bus interface); `/etc/tlp.conf` sets `CPU_BOOST_ON_SAV = 1` (turbo allowed in powersave too); the power panel gains a **charge-limit** tier (ThinkPad conservation mode), written through the narrow polkit rule `etc/polkit-1/rules.d/49-tlp.rules` | No charge-limit tier without ThinkPad firmware support; TLP and boost settings per taste |
+| **Power / battery** | TLP instead of `power-profiles-daemon` (the shims fall back to TLP's D-Bus interface); `/etc/tlp.conf` sets `CPU_BOOST_ON_SAV = 1` (turbo allowed in powersave too). Charge limit is upstream's `omarchy-battery-limit` (UPower), not a local TLP tier; the old TLP charge-limit UI was retired 2026-12-11 | Charge limit needs hardware/UPower support; TLP and boost settings per taste |
 | **Intel platform** | `install/hardware/intel/thermald.sh`; `default/systemd/system-sleep/keyboard-backlight` (keyboard backlight across suspend) | Pick per platform |
 
 Beyond the repo there is a layer of machine-only changes (`~/.config` overrides, `/etc/tlp.conf`, polkit
@@ -236,7 +236,7 @@ Upstream still has **no niri support** at `dfd2437`; Hyprland coupling remains, 
 | Shell / menu (2026-12-11) | Runtime shell replaced with `dfd2437`; six QML conflicts resolved; menu definition and en/zh-CN translations merged; `omarchy.menu` enabled in the user `shell.json` |
 | Security and battery (2026-12-11) | Adopted upstream `omarchy-security-*`, TPM/LUKS and voice commands plus `omarchy-battery-limit` / `omarchy-battery-usage`; local TLP charge-limit UI retired |
 | Toast frost | Upstream narrowed the notification surface and dropped the client blur region; the layer rule carried only `xray`, so nothing was frosted. Restored as a client-side `Region` + `blur true` in the rule |
-| Apps grid frost | Upstream's new `omarchy.dock` grid spans the screen and relies on Hyprland's `ignore_alpha`. Given a client region plus an `omarchy-dock-apps` layer rule. **The dock itself is disabled** (`disabledPlugins`): upstream draws it with no backdrop at all (`color: "transparent"`, no `Rectangle` behind the icons), and its default pins are apps this machine does not have |
+| Apps grid frost | Upstream's new `omarchy.dock` grid spans the screen and relies on Hyprland's `ignore_alpha`. Given a client region plus an `omarchy-dock-apps` layer rule. The dock is enabled as a first-party service; this machine carries no custom pins, and upstream's default pins are apps it does not have |
 | Bar icon centring | `OpticalGlyph` reported the ink centre before rotation, so the pocket's mark (which turns 90° when it opens) was placed as if it had not. `BarIconButton` also gained `contentOffsetY` for glyphs whose ink is far shorter than their line box |
 | Screenshot | Reverted to the pre-merge satty version — see "Dropped" |
 | System actions (`omarchy-system`) | Upstream's unified entry ran `uwsm stop` for logout, which does not exist on niri: every window closed and then the menu reported "Logout failed". `logout` now asks the compositor to quit (`niri msg action quit --skip-confirmation`), and the detached worker is given `NIRI_SOCKET` and `XDG_CURRENT_DESKTOP` — without both it cannot pick the niri branch |
@@ -248,18 +248,19 @@ Upstream still has **no niri support** at `dfd2437`; Hyprland coupling remains, 
 |---|---|
 | Bar size tokens in `Style.qml` | Upstream now ships `icon-font` / `icon-slot` / `icon-canvas` / `status-slot` / `notch-height` / `icon-size` natively; the local patch was a strict subset |
 | Bar decoration beyond frost (shadow, top highlight, forced 12 px radius) | Top highlight kept; the compositor shadow was removed on 2026-11-27 because it read as an extra band around the floating bar; radius follows `Style.cornerRadius` |
-| OSD card surface | Upstream moved OSD onto `OverlayWindow`, which requires a full-screen surface; the card-sized variant rendered nothing |
+| OSD on `OverlayWindow` | Upstream moved OSD onto a full-screen `OverlayWindow`; the port keeps a card-sized `PanelWindow` so compositor blur cannot frost the whole display |
 | Notification blur via `popupColumn` | That element no longer exists upstream; the surface is a narrow strip now |
 | `omasnap`, `monologue`, `hype`, `signed` | Qt 6.12 is unpinned (2026-11-11), so the old Qt 6.11 blocker is gone. `omasnap` still hard-depends on `hyprland` and is not pursued on niri. The other three are not installed and have not been retested; only `disktree-bin` from that batch runs. |
 
 ### Test suite: what is left to upstream
 
-`./test/shell` runs 411 files. Everything that failed because of the port itself is fixed; the
+`./test/shell` runs the 281 `test/shell.d/*-test.sh` files. Everything that failed because of the port itself is fixed; the
 open failures below are upstream's, and are left alone deliberately rather than patched around here.
 
 | Test | Why it is not fixed here |
 |---|---|
-| `bar-startup-budget`, `lock-appear-budget`, `menu-open-budget`, `panel-open-budgets` | They judge a layer surface through `hyprctl -j layers`, and niri reports a layer's namespace, level and output but not its pid or geometry. `require_hyprland_layers` skips them on niri; they still run under Hyprland |
+| `bar-startup-budget`, `lock-appear-budget`, `panel-open-budgets` | They judge a layer surface through `hyprctl -j layers`, and niri reports a layer's namespace, level and output but not its pid or geometry. `require_hyprland_layers` skips them on niri; they still run under Hyprland |
+| `menu-open-budget` | Its scratch shell never reports the `omarchy-menu` layer as mapped in this niri environment; the live menu opens. Not fixed here |
 | `nvidia-kms-migration` | Simulates NVIDIA hardware the port does not touch. Its fixture never writes `00-omarchy-hooks.conf`, so the conditional reads an empty `HOOKS` and decides to rebuild on a hybrid machine |
 | `hardware-quirks` | Upstream's install orchestration: `install/hardware/input-group.sh` is dispatched by nothing, at `6194f4606` |
 | `background-intro-lifecycle` | `BackgroundIntro.qml` is byte-identical to upstream and the fixture's own retint assertion fails |
