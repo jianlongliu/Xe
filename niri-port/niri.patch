@@ -429,37 +429,1188 @@ index 000000000..a0fe51853
 +
 +if __name__ == "__main__":
 +  raise SystemExit(main())
+diff --git a/bin/omarchy-battery-limit b/bin/omarchy-battery-limit
+new file mode 100755
+index 000000000..dc563ab7f
+--- /dev/null
++++ b/bin/omarchy-battery-limit
+@@ -0,0 +1,161 @@
++#!/bin/bash
++
++# omarchy:summary=Manage the battery charge limit (80% cap, 100% once, or full)
++# omarchy:subcommand=status [--shell] — Show the current battery charge limit state
++# omarchy:subcommand=on — Enable the hardware battery charge limit
++# omarchy:subcommand=off — Disable the charge limit and allow full charging
++# omarchy:subcommand=once — Charge to 100% once, then re-enable the limit automatically
++# omarchy:subcommand=toggle — Toggle the battery charge limit on or off
++
++set -euo pipefail
++
++state_dir="${OMARCHY_BATTERY_STATE_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/omarchy/battery}"
++once_file="$state_dir/top-up-once"
++power_supply_path="${OMARCHY_POWER_SUPPLY_PATH:-/sys/class/power_supply}"
++
++usage() {
++  echo "Usage: omarchy-battery-limit [status [--shell]|on|off|once|toggle]" >&2
++  exit 2
++}
++
++action="${1:-status}"
++shell_output=false
++if [[ $action == "status" && ${2:-} == "--shell" ]]; then
++  shell_output=true
++elif (( $# > 1 )); then
++  usage
++fi
++
++upower_prop() {
++  local path=$1 prop=$2 raw
++  raw=$(busctl get-property org.freedesktop.UPower "$path" org.freedesktop.UPower.Device "$prop" 2>/dev/null) || return 1
++  # busctl prints e.g. "b true", "u 80", "s \"BAT1\""
++  raw=${raw#* }
++  raw=${raw#\"}
++  raw=${raw%\"}
++  printf '%s\n' "$raw"
++}
++
++# Enumerate all present system batteries that support hardware charge limits.
++mapfile -t battery_paths < <(
++  busctl --no-pager tree --list org.freedesktop.UPower 2>/dev/null | grep '/org/freedesktop/UPower/devices/battery_' || true
++)
++
++supported_batteries=()
++for path in "${battery_paths[@]}"; do
++  [[ -n $path ]] || continue
++  [[ $(upower_prop "$path" PowerSupply || true) == "true" ]] || continue
++  [[ $(upower_prop "$path" ChargeThresholdSupported || true) == "true" ]] || continue
++  supported_batteries+=("$path")
++done
++
++effective_state() {
++  if (( ${#supported_batteries[@]} == 0 )); then
++    printf 'unsupported\n'
++    return 0
++  fi
++
++  local enabled_count=0 path enabled native sysfs_end
++  for path in "${supported_batteries[@]}"; do
++    enabled=$(upower_prop "$path" ChargeThresholdEnabled || echo "false")
++    if [[ $enabled == "true" ]]; then
++      (( enabled_count++ ))
++    else
++      native=$(upower_prop "$path" NativePath || true)
++      if [[ -n $native && -r $power_supply_path/$native/charge_control_end_threshold ]]; then
++        sysfs_end=$(<"$power_supply_path/$native/charge_control_end_threshold")
++        if [[ $sysfs_end =~ ^[0-9]+$ ]] && (( sysfs_end > 0 && sysfs_end < 100 )); then
++          (( enabled_count++ ))
++        fi
++      fi
++    fi
++  done
++
++  if (( enabled_count == ${#supported_batteries[@]} )); then
++    printf 'on\n'
++  elif (( enabled_count > 0 )); then
++    printf 'mixed\n'
++  elif [[ -f $once_file ]]; then
++    printf 'once\n'
++  else
++    printf 'off\n'
++  fi
++}
++
++apply_threshold() {
++  local want=$1 path actual
++  if (( ${#supported_batteries[@]} == 0 )); then
++    echo "Battery charge limit is not supported on this machine." >&2
++    exit 1
++  fi
++
++  for path in "${supported_batteries[@]}"; do
++    busctl call org.freedesktop.UPower "$path" org.freedesktop.UPower.Device EnableChargeThreshold b "$want" >/dev/null
++    actual=$(upower_prop "$path" ChargeThresholdEnabled || echo "")
++    if [[ $actual != "$want" ]]; then
++      echo "UPower did not apply charge threshold ($want) on $path (got: ${actual:-unknown})." >&2
++      exit 1
++    fi
++  done
++}
++
++notify_shell() {
++  omarchy-shell -q battery refreshChargeLimit >/dev/null 2>&1 || true
++}
++
++case "$action" in
++  status)
++    cur=$(effective_state)
++    if [[ $shell_output == "true" ]]; then
++      printf 'state\t%s\n' "$cur"
++      if (( ${#supported_batteries[@]} > 0 )); then
++        first=${supported_batteries[0]}
++        settings_mask=$(upower_prop "$first" ChargeThresholdSettingsSupported || echo "0")
++        end_val=$(upower_prop "$first" ChargeEndThreshold || true)
++        start_val=$(upower_prop "$first" ChargeStartThreshold || true)
++        printf 'supported\t1\n'
++        if (( settings_mask == 4 )); then
++          printf 'mode\tfirmware\n'
++        else
++          printf 'mode\tthreshold\n'
++        fi
++        [[ -n $end_val ]] && printf 'end\t%s\n' "$end_val"
++        [[ -n $start_val ]] && printf 'start\t%s\n' "$start_val"
++      else
++        printf 'supported\t0\n'
++      fi
++    else
++      printf '%s\n' "$cur"
++    fi
++    ;;
++  on)
++    apply_threshold true
++    rm -f "$once_file"
++    notify_shell
++    ;;
++  off)
++    apply_threshold false
++    rm -f "$once_file"
++    notify_shell
++    ;;
++  once)
++    apply_threshold false
++    mkdir -p "$state_dir"
++    printf '%s\n' "$(date +%s)" >"$once_file"
++    notify_shell
++    ;;
++  toggle)
++    cur=$(effective_state)
++    if [[ $cur == "on" || $cur == "once" ]]; then
++      apply_threshold false
++      rm -f "$once_file"
++    else
++      apply_threshold true
++      rm -f "$once_file"
++    fi
++    notify_shell
++    ;;
++  *)
++    usage
++    ;;
++esac
 diff --git a/bin/omarchy-battery-status b/bin/omarchy-battery-status
-index 00a067346..b76be6d4c 100755
+index 00a067346..ca8a4911d 100755
 --- a/bin/omarchy-battery-status
 +++ b/bin/omarchy-battery-status
-@@ -89,17 +89,18 @@ power_rate=$(awk -v rate="${power_rate_raw:-0}" 'BEGIN {
+@@ -5,6 +5,9 @@
+ 
+ shell_output=false
+ power_supply_path="${OMARCHY_POWER_SUPPLY_PATH:-/sys/class/power_supply}"
++sleep_run_dir="${OMARCHY_SLEEP_RUN_DIR:-/run/omarchy}"
++sleep_state_dir="${OMARCHY_SLEEP_STATE_DIR:-/var/lib/omarchy}"
++battery_state_dir="${OMARCHY_BATTERY_STATE_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/omarchy/battery}"
+ 
+ case "${1:-}" in
+   "")
+@@ -56,6 +59,8 @@ percentage=$(awk '/percentage/ { print int($2); exit }' <<<"$battery_info")
+ capacity=$(awk '/energy-full:/ { printf "%d", $2; exit }' <<<"$battery_info")
+ energy=$(awk '/^ *energy:/ { print $2; exit }' <<<"$battery_info")
+ energy_full=$(awk '/energy-full:/ { print $2; exit }' <<<"$battery_info")
++energy_full_design=$(awk '/energy-full-design:/ { print $2; exit }' <<<"$battery_info")
++upower_capacity=$(awk '/^ *capacity:/ { gsub(/%/, "", $2); print $2; exit }' <<<"$battery_info")
+ upower_hours=$(awk '/time to (empty|full)/ { print ($5 ~ /^minute/ ? $4 / 60 : $4); exit }' <<<"$battery_info")
+ power_rate_raw=$(awk '/energy-rate/ { print $2; exit }' <<<"$battery_info")
+ native_path=$(awk '/native-path/ { print $2; exit }' <<<"$battery_info")
+@@ -89,17 +94,47 @@ power_rate=$(awk -v rate="${power_rate_raw:-0}" 'BEGIN {
    print rounded
  }')
  state=$(awk '/state/ { print $2; exit }' <<<"$battery_info")
 -threshold_start=$(awk '/charge-start-threshold:/ { gsub(/%/, "", $2); print int($2); exit }' <<<"$battery_info")
 -threshold_end=$(awk '/charge-end-threshold:/ { gsub(/%/, "", $2); print int($2); exit }' <<<"$battery_info")
++upower_threshold_start=$(awk '/charge-start-threshold:/ { gsub(/%/, "", $2); print int($2); exit }' <<<"$battery_info")
++upower_threshold_end=$(awk '/charge-end-threshold:/ { gsub(/%/, "", $2); print int($2); exit }' <<<"$battery_info")
++upower_threshold_enabled=$(awk '/charge-threshold-enabled:/ { print tolower($2); exit }' <<<"$battery_info")
++upower_threshold_supported=$(awk '/charge-threshold-supported:/ { print tolower($2); exit }' <<<"$battery_info")
++
++sysfs_threshold_end=$(read_sysfs_number "$battery_path/charge_control_end_threshold" || true)
++sysfs_threshold_start=$(read_sysfs_number "$battery_path/charge_control_start_threshold" || true)
++
++# Sysfs charge_control_end_threshold is the kernel's ground truth: UPower 1.91+
++# prints hwdb defaults (e.g. 75/80%) in `upower -i` even when ChargeThresholdEnabled
++# is false and sysfs is at 100%. Only fall back to UPower's thresholds when no
++# sysfs file exists (e.g. firmware-only conservation mode or test stubs).
++threshold_start=""
++threshold_end=""
++if [[ -n $sysfs_threshold_end ]]; then
++  if (( sysfs_threshold_end > 0 && sysfs_threshold_end < 100 )); then
++    threshold_end=$sysfs_threshold_end
++    if [[ -n $sysfs_threshold_start ]] && (( sysfs_threshold_start > 0 && sysfs_threshold_start < threshold_end )); then
++      threshold_start=$sysfs_threshold_start
++    fi
++  fi
++elif [[ $upower_threshold_enabled != "no" ]]; then
++  if [[ -n $upower_threshold_end ]] && (( upower_threshold_end > 0 && upower_threshold_end < 100 )); then
++    threshold_end=$upower_threshold_end
++    threshold_start=$upower_threshold_start
++  fi
++fi
  
 -# Read the thresholds from the battery UPower resolved rather than a BAT* glob,
 -# which misses every battery with another name.
 -[[ -n $threshold_end || ! -r $battery_path/charge_control_end_threshold ]] || threshold_end=$(<"$battery_path/charge_control_end_threshold")
 -[[ -n $threshold_start || ! -r $battery_path/charge_control_start_threshold ]] || threshold_start=$(<"$battery_path/charge_control_start_threshold")
-+# sysfs first, UPower second. UPower latches charge-*-threshold when it sets the
-+# device up and never re-reads it, so its copy goes stale the moment anything
-+# calls `tlp setcharge` -- the panel then keeps showing (and lighting) the old
-+# pair. The battery UPower resolved is preferred over a BAT* glob, which misses
-+# every battery with another name.
-+threshold_start=$(cat "$battery_path/charge_control_start_threshold" 2>/dev/null) || :
-+threshold_end=$(cat "$battery_path/charge_control_end_threshold" 2>/dev/null) || :
  # The time to full counts to this battery's own limit, never another one's.
  charge_limit=${threshold_end:-100}
 -[[ -n $threshold_end ]] || threshold_end=$(cat "$power_supply_path"/BAT*/charge_control_end_threshold 2>/dev/null | head -1)
 -[[ -n $threshold_start ]] || threshold_start=$(cat "$power_supply_path"/BAT*/charge_control_start_threshold 2>/dev/null | head -1)
-+[[ -n $threshold_start ]] || threshold_start=$(awk '/charge-start-threshold:/ { gsub(/%/, "", $2); print int($2); exit }' <<<"$battery_info")
-+[[ -n $threshold_end ]] || threshold_end=$(awk '/charge-end-threshold:/ { gsub(/%/, "", $2); print int($2); exit }' <<<"$battery_info")
++if [[ -z $sysfs_threshold_end && $upower_threshold_enabled != "no" ]]; then
++  if [[ -z $threshold_end ]]; then
++    fallback_end=$(cat "$power_supply_path"/BAT*/charge_control_end_threshold 2>/dev/null | head -1)
++    if [[ $fallback_end =~ ^[0-9]+$ ]] && (( fallback_end > 0 && fallback_end < 100 )); then
++      threshold_end=$fallback_end
++    fi
++  fi
++  if [[ -z $threshold_start && -n $threshold_end ]]; then
++    threshold_start=$(cat "$power_supply_path"/BAT*/charge_control_start_threshold 2>/dev/null | head -1)
++  fi
++fi
  
  # Time left is the energy left over the draw shown beside it, so the two always
  # agree; charging counts up to the charge limit. UPower's own estimate averages
+@@ -146,6 +181,22 @@ if [[ $ac_online == "true" && -n $threshold_end ]]; then
+   fi
+ fi
+ 
++# Battery health percentage (full vs design capacity, clamped to 1..100%).
++compute_health() {
++  local full=$1 design=$2 cap=$3
++  awk -v full="$full" -v design="$design" -v cap="$cap" 'BEGIN {
++    pct = -1
++    if (full + 0 > 0 && design + 0 > 0) {
++      pct = (full / design) * 100
++    } else if (cap + 0 > 0) {
++      pct = cap + 0
++    }
++    if (pct <= 0) exit
++    if (pct > 100) pct = 100
++    printf "%d", int(pct + 0.5)
++  }'
++}
++
+ if [[ $shell_output == "true" ]]; then
+   printf 'percentage\t%s\n' "${percentage}%"
+   if [[ $charge_holding == "true" ]]; then
+@@ -157,6 +208,14 @@ if [[ $shell_output == "true" ]]; then
+   printf 'size\t%s\n' "${capacity}Wh"
+   printf 'time\t%s\n' "$time_remaining"
+ 
++  health=$(compute_health "$energy_full" "$energy_full_design" "$upower_capacity")
++  if [[ -z $health ]]; then
++    sysfs_full=$(read_sysfs_number "$battery_path/energy_full" || read_sysfs_number "$battery_path/charge_full" || true)
++    sysfs_design=$(read_sysfs_number "$battery_path/energy_full_design" || read_sysfs_number "$battery_path/charge_full_design" || true)
++    health=$(compute_health "$sysfs_full" "$sysfs_design" "")
++  fi
++  [[ -n $health ]] && printf 'health\t%s\n' "${health}%"
++
+   cycles=""
+   [[ ! -r $battery_path/cycle_count ]] || cycles=$(<"$battery_path/cycle_count")
+   [[ -n $cycles ]] || cycles=$(cat "$power_supply_path"/BAT*/cycle_count 2>/dev/null | head -1)
+@@ -171,6 +230,131 @@ if [[ $shell_output == "true" ]]; then
+     fi
+   fi
+ 
++  # Charge limit control metadata for the power panel.
++  limit_supported=0
++  if [[ $upower_threshold_supported == "yes" || -r $battery_path/charge_control_end_threshold ]]; then
++    limit_supported=1
++  fi
++  printf 'limit_supported\t%s\n' "$limit_supported"
++
++  if (( limit_supported == 1 )); then
++    limit_mode="threshold"
++    if [[ $upower_threshold_supported == "yes" && ! -r $battery_path/charge_control_end_threshold && -z $upower_threshold_end ]]; then
++      limit_mode="firmware"
++    fi
++
++    limit_state="off"
++    if [[ $upower_threshold_enabled == "yes" ]] || { [[ -n $threshold_end ]] && (( threshold_end < 100 )); }; then
++      limit_state="on"
++    elif [[ $limit_mode == "firmware" ]] && command -v busctl >/dev/null 2>&1; then
++      if [[ $(busctl get-property org.freedesktop.UPower "$battery" org.freedesktop.UPower.Device ChargeThresholdEnabled 2>/dev/null || true) == "b true" ]]; then
++        limit_state="on"
++      elif [[ -f $battery_state_dir/top-up-once ]]; then
++        limit_state="once"
++      fi
++    elif [[ -f $battery_state_dir/top-up-once ]]; then
++      limit_state="once"
++    fi
++
++    limit_end=$upower_threshold_end
++    [[ -n $limit_end ]] || limit_end=$threshold_end
++    if [[ -z $limit_end && $limit_mode == "threshold" ]]; then
++      limit_end=80
++    fi
++
++    printf 'limit_state\t%s\n' "$limit_state"
++    printf 'limit_mode\t%s\n' "$limit_mode"
++    [[ -n $limit_end ]] && printf 'limit_end\t%s\n' "$limit_end"
++    [[ -n $upower_threshold_start ]] && printf 'limit_start\t%s\n' "$upower_threshold_start"
++  fi
++
++  # Last sleep drain telemetry written by /usr/lib/systemd/system-sleep/omarchy-sleep-stats.
++  # Fall back to the persistent history (within 7 days) after a reboot clears /run/omarchy/last-sleep.
++  last_sleep_file="$sleep_run_dir/last-sleep"
++  sleep_history_file="$sleep_state_dir/sleep-history.tsv"
++  s_mode="" s_dur="" s_ac="0" s_dpct="" s_pct_hr="" s_w="" s_s0ix=""
++  read_sleep_fields() {
++    while IFS=$'\t' read -r key val; do
++      case "$key" in
++        mode) s_mode=$val ;;
++        duration_s) s_dur=$val ;;
++        ac_plugged) s_ac=$val ;;
++        delta_pct) s_dpct=$val ;;
++        drain_pct_hr) s_pct_hr=$val ;;
++        drain_w) s_w=$val ;;
++        s0ix_pct) s_s0ix=$val ;;
++      esac
++    done
++  }
++  if [[ -r $last_sleep_file ]]; then
++    read_sleep_fields <"$last_sleep_file"
++  elif [[ -r $sleep_history_file ]]; then
++    # Column order from default/systemd/system-sleep/omarchy-sleep-stats:
++    # 1:timestamp 2:mode 3:duration_s 4:ac_plugged 5:delta_pct 6:delta_wh 7:drain_pct_hr 8:drain_w 9:s0ix_pct
++    history_cutoff=$(( $(date +%s) - 7 * 86400 ))
++    read_sleep_fields < <(awk -F'\t' -v cutoff="$history_cutoff" 'NF >= 4 && $1 ~ /^[0-9]+$/ { line = $0 } END {
++      if (line == "") exit
++      split(line, f, "\t")
++      if (f[1] + 0 < cutoff) exit
++      printf "mode\t%s\nduration_s\t%s\nac_plugged\t%s\ndelta_pct\t%s\ndrain_pct_hr\t%s\ndrain_w\t%s\ns0ix_pct\t%s\n",
++        f[2], f[3], f[4], f[5], f[7], f[8], f[9]
++    }' "$sleep_history_file")
++  fi
++
++  if [[ $s_ac == "0" && $s_dur =~ ^[0-9]+$ ]] && (( s_dur >= 300 )); then
++    s_minutes=$(( (s_dur + 30) / 60 ))
++    s_formatted=$(format_duration "$s_minutes")
++    if [[ -n $s_formatted ]]; then
++      printf 'sleep_duration\t%s\n' "$s_formatted"
++      [[ -n $s_dpct ]] && printf 'sleep_drain_pct\t%s%%\n' "$s_dpct"
++      [[ -n $s_pct_hr ]] && printf 'sleep_drain_pct_hr\t%s%%/h\n' "$s_pct_hr"
++      [[ -n $s_w ]] && printf 'sleep_drain_w\t%sW\n' "$s_w"
++      [[ -n $s_s0ix ]] && printf 'sleep_s0ix\t%s%%\n' "$s_s0ix"
++      [[ -n $s_mode ]] && printf 'sleep_mode\t%s\n' "$s_mode"
++
++      # Sum remaining energy across all present system batteries (matching
++      # omarchy-sleep-stats) so dual-battery laptops don't under-report standby.
++      # Use the sysfs sum only when every present system battery contributed.
++      sysfs_energy_uwh=0
++      sysfs_present_count=0
++      sysfs_bat_count=0
++      for supply in "$power_supply_path"/*; do
++        [[ -r $supply/type && $(<"$supply/type") == "Battery" ]] || continue
++        if [[ -r $supply/present && $(<"$supply/present") == "0" ]]; then
++          continue
++        fi
++        if [[ -r $supply/scope && $(<"$supply/scope") == "Device" ]]; then
++          continue
++        fi
++        (( ++sysfs_present_count ))
++        if s_e_now=$(read_sysfs_number "$supply/energy_now"); then
++          sysfs_energy_uwh=$(( sysfs_energy_uwh + s_e_now ))
++          (( ++sysfs_bat_count ))
++        elif s_c_now=$(read_sysfs_number "$supply/charge_now"); then
++          s_v_design=$(read_sysfs_number "$supply/voltage_min_design" || read_sysfs_number "$supply/voltage_now" || true)
++          if [[ -n ${s_v_design:-} ]] && (( s_v_design > 0 )); then
++            sysfs_energy_uwh=$(( sysfs_energy_uwh + (s_c_now * s_v_design) / 1000000 ))
++            (( ++sysfs_bat_count ))
++          fi
++        fi
++      done
++
++      s_standby_h=$(awk \
++        -v sysfs_uwh="$sysfs_energy_uwh" -v sysfs_count="$sysfs_bat_count" -v sysfs_present="$sysfs_present_count" \
++        -v energy="$energy" -v full="$energy_full" -v pct="$percentage" \
++        -v drain_w="$s_w" -v drain_pct_hr="$s_pct_hr" 'BEGIN {
++        e = (sysfs_present + 0 > 0 && sysfs_count + 0 == sysfs_present + 0 && sysfs_uwh + 0 > 0) ? (sysfs_uwh / 1000000) : (energy + 0)
++        if (e <= 0 && full + 0 > 0 && pct + 0 > 0) e = full * pct / 100
++        if (e > 0 && drain_w + 0 > 0) {
++          printf "%.1f", e / drain_w
++        } else if (pct + 0 > 0 && drain_pct_hr + 0 > 0) {
++          printf "%.1f", pct / drain_pct_hr
++        }
++      }')
++      [[ -n $s_standby_h ]] && printf 'sleep_standby_hours\t%s\n' "$s_standby_h"
++    fi
++  fi
++
+   exit 0
+ fi
+ 
+diff --git a/bin/omarchy-battery-usage b/bin/omarchy-battery-usage
+new file mode 100755
+index 000000000..9872a10df
+--- /dev/null
++++ b/bin/omarchy-battery-usage
+@@ -0,0 +1,760 @@
++#!/bin/bash
++
++# omarchy:summary=Run a guided battery soak test for heavy load, light load, and deep sleep
++# omarchy:args=[--heavy-seconds <n>] [--light-seconds <n>] [--skip-heavy] [--skip-light] [--skip-sleep] [--yes]
++# omarchy:examples=omarchy battery usage | omarchy battery usage --skip-heavy --skip-light
++
++set -euo pipefail
++
++power_supply_path="${OMARCHY_POWER_SUPPLY_PATH:-/sys/class/power_supply}"
++mem_sleep_path="${OMARCHY_MEM_SLEEP_PATH:-/sys/power/mem_sleep}"
++suspend_stats_path="${OMARCHY_SUSPEND_STATS_PATH:-/sys/power/suspend_stats}"
++cpuidle_path="${OMARCHY_CPUIDLE_PATH:-/sys/devices/system/cpu/cpuidle}"
++uptime_path="${OMARCHY_UPTIME_PATH:-/proc/uptime}"
++dmi_path="${OMARCHY_DMI_PATH:-/sys/class/dmi/id}"
++sample_interval="${OMARCHY_BATTERY_USAGE_SAMPLE_INTERVAL:-2}"
++
++heavy_seconds=60
++light_seconds=60
++skip_heavy=false
++skip_light=false
++skip_sleep=false
++auto_confirm=false
++no_suspend=false
++
++usage() {
++  cat <<'USAGE'
++Usage: omarchy-battery-usage [options]
++
++Guided battery soak test that walks through heavy load, light load, and deep
++sleep on battery, then reports wattage and estimated battery/standby times
++from a full charge.
++
++Options:
++  --heavy-seconds <n>   Duration of the heavy load phase in seconds (default: 60)
++  --light-seconds <n>   Duration of the light load phase in seconds (default: 60)
++  --skip-heavy          Skip the heavy load measurement
++  --skip-light          Skip the light load measurement
++  --skip-sleep          Skip the deep sleep measurement
++  --no-suspend          Wait for manual suspend/resume instead of calling systemctl suspend
++  -y, --yes             Run without confirmation prompts
++  -h, --help            Show this help message
++USAGE
++}
++
++while (($#)); do
++  case "$1" in
++    --heavy-seconds)
++      [[ ${2:-} =~ ^[0-9]+$ ]] && (( ${2:-0} > 0 )) || { echo "Invalid --heavy-seconds value" >&2; exit 2; }
++      heavy_seconds=$2
++      shift 2
++      ;;
++    --light-seconds)
++      [[ ${2:-} =~ ^[0-9]+$ ]] && (( ${2:-0} > 0 )) || { echo "Invalid --light-seconds value" >&2; exit 2; }
++      light_seconds=$2
++      shift 2
++      ;;
++    --skip-heavy)
++      skip_heavy=true
++      shift
++      ;;
++    --skip-light)
++      skip_light=true
++      shift
++      ;;
++    --skip-sleep)
++      skip_sleep=true
++      shift
++      ;;
++    --no-suspend)
++      no_suspend=true
++      shift
++      ;;
++    -y | --yes)
++      auto_confirm=true
++      shift
++      ;;
++    -h | --help)
++      usage
++      exit 0
++      ;;
++    *)
++      echo "Unknown option: $1" >&2
++      usage >&2
++      exit 2
++      ;;
++  esac
++done
++
++if [[ ! $sample_interval =~ ^[1-9][0-9]*$ ]]; then
++  echo "Invalid OMARCHY_BATTERY_USAGE_SAMPLE_INTERVAL: must be a positive integer." >&2
++  exit 2
++fi
++
++if [[ $no_suspend == "true" && $auto_confirm == "true" && $skip_sleep == "false" ]]; then
++  echo "--no-suspend cannot be combined with --yes unless --skip-sleep is set." >&2
++  exit 2
++fi
++
++LOAD_PIDS=()
++
++stop_heavy_load() {
++  if (( ${#LOAD_PIDS[@]} > 0 )); then
++    kill "${LOAD_PIDS[@]}" 2>/dev/null || true
++    wait "${LOAD_PIDS[@]}" 2>/dev/null || true
++    LOAD_PIDS=()
++  fi
++}
++
++cleanup() {
++  stop_heavy_load
++}
++trap cleanup EXIT
++trap 'exit 130' INT TERM
++
++use_gum() {
++  [[ -t 1 ]] && command -v gum >/dev/null 2>&1
++}
++
++print_title() {
++  local title=$1
++  if use_gum; then
++    gum style --bold --border rounded --padding "0 2" --margin "1 0" "$title"
++  else
++    printf '\n=== %s ===\n\n' "$title"
++  fi
++}
++
++print_step() {
++  local heading=$1
++  if use_gum; then
++    echo
++    gum style --bold "$heading"
++  else
++    printf '\n%s\n' "$heading"
++  fi
++}
++
++prompt_continue() {
++  local message=$1
++  if [[ $auto_confirm == "true" ]]; then
++    return 0
++  fi
++  if use_gum && [[ -t 0 ]]; then
++    local status=0
++    gum confirm --no-show-help --affirmative "Start" --negative "Skip" "$message" || status=$?
++    if (( status == 130 )); then
++      exit 130
++    fi
++    return "$status"
++  else
++    printf '%s [Enter to continue, Ctrl-C to cancel] ' "$message"
++    read -r _
++  fi
++}
++
++read_int() {
++  local value
++  { value=$(<"$1"); } 2>/dev/null || return 1
++  [[ $value =~ ^-?[0-9]+$ ]] || return 1
++  printf '%s\n' "$value"
++}
++
++read_text() {
++  local value
++  { value=$(<"$1"); } 2>/dev/null || return 1
++  value=$(printf '%s' "$value" | tr -d '\r\n' | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')
++  [[ -n $value ]] || return 1
++  printf '%s\n' "$value"
++}
++
++read_uptime_us() {
++  local first _
++  { read -r first _ <"$uptime_path"; } 2>/dev/null || return 1
++  awk -v t="$first" 'BEGIN { if (t + 0 <= 0) exit 1; printf "%.0f\n", t * 1000000 }'
++}
++
++read_sleep_mode() {
++  if [[ -r $mem_sleep_path ]]; then
++    local mode
++    mode=$(sed -n 's/.*\[\([^]]*\)\].*/\1/p' "$mem_sleep_path")
++    if [[ -n $mode ]]; then
++      printf '%s\n' "$mode"
++      return 0
++    fi
++  fi
++  printf 'unknown\n'
++}
++
++read_machine_name() {
++  local vendor product
++  vendor=$(read_text "$dmi_path/sys_vendor" 2>/dev/null || true)
++  product=$(read_text "$dmi_path/product_name" 2>/dev/null || true)
++  if [[ -n $vendor && -n $product ]]; then
++    if [[ $product == "$vendor"* ]]; then
++      printf '%s\n' "$product"
++    else
++      printf '%s %s\n' "$vendor" "$product"
++    fi
++  elif [[ -n $product ]]; then
++    printf '%s\n' "$product"
++  elif [[ -n $vendor ]]; then
++    printf '%s\n' "$vendor"
++  else
++    uname -n
++  fi
++}
++
++# Aggregate present system batteries (excluding wireless peripherals with
++# scope=Device). Prefer energy_now/energy_full (µWh); on charge-based batteries
++# multiply µAh by voltage_min_design (µV) rather than instantaneous voltage_now
++# so open-circuit voltage recovery during sleep does not skew drain.
++read_battery_energy_uwh() {
++  local supply now_uwh=0 full_uwh=0 count=0
++  local e_now e_full c_now c_full v_design
++
++  for supply in "$power_supply_path"/*; do
++    [[ -r $supply/type && $(<"$supply/type") == "Battery" ]] || continue
++    if [[ -r $supply/present && $(<"$supply/present") == "0" ]]; then
++      continue
++    fi
++    if [[ -r $supply/scope && $(<"$supply/scope") == "Device" ]]; then
++      continue
++    fi
++
++    if e_now=$(read_int "$supply/energy_now") && e_full=$(read_int "$supply/energy_full") && (( e_full > 0 )); then
++      now_uwh=$(( now_uwh + e_now ))
++      full_uwh=$(( full_uwh + e_full ))
++      (( ++count ))
++    elif c_now=$(read_int "$supply/charge_now") && c_full=$(read_int "$supply/charge_full") && (( c_full > 0 )); then
++      v_design=$(read_int "$supply/voltage_min_design" || read_int "$supply/voltage_now" || true)
++      if [[ -n ${v_design:-} ]] && (( v_design > 0 )); then
++        now_uwh=$(( now_uwh + (c_now * v_design) / 1000000 ))
++        full_uwh=$(( full_uwh + (c_full * v_design) / 1000000 ))
++        (( ++count ))
++      fi
++    fi
++  done
++
++  (( count > 0 && full_uwh > 0 )) || return 1
++  printf '%s\t%s\n' "$now_uwh" "$full_uwh"
++}
++
++read_battery_power_uw() {
++  local supply total_uw=0 count=0 p_now c_now v_now
++  for supply in "$power_supply_path"/*; do
++    [[ -r $supply/type && $(<"$supply/type") == "Battery" ]] || continue
++    if [[ -r $supply/present && $(<"$supply/present") == "0" ]]; then
++      continue
++    fi
++    if [[ -r $supply/scope && $(<"$supply/scope") == "Device" ]]; then
++      continue
++    fi
++
++    if p_now=$(read_int "$supply/power_now"); then
++      if (( p_now < 0 )); then
++        p_now=$(( -p_now ))
++      fi
++      total_uw=$(( total_uw + p_now ))
++      (( ++count ))
++    elif c_now=$(read_int "$supply/current_now") && v_now=$(read_int "$supply/voltage_now"); then
++      if (( c_now < 0 )); then
++        c_now=$(( -c_now ))
++      fi
++      total_uw=$(( total_uw + (c_now * v_now) / 1000000 ))
++      (( ++count ))
++    fi
++  done
++
++  (( count > 0 )) || return 1
++  printf '%s\n' "$total_uw"
++}
++
++is_on_external_power() {
++  local supply s_type s_online s_status battery_discharging=false
++
++  for supply in "$power_supply_path"/*; do
++    [[ -r $supply/type ]] || continue
++    s_type=$(<"$supply/type")
++    if [[ $s_type == "Battery" ]]; then
++      if [[ -r $supply/present && $(<"$supply/present") == "0" ]]; then
++        continue
++      fi
++      if [[ -r $supply/scope && $(<"$supply/scope") == "Device" ]]; then
++        continue
++      fi
++      if [[ -r $supply/status ]]; then
++        s_status=$(<"$supply/status")
++        if [[ $s_status == "Charging" ]]; then
++          return 0
++        elif [[ $s_status == "Discharging" ]]; then
++          battery_discharging=true
++        fi
++      fi
++    fi
++  done
++
++  for supply in "$power_supply_path"/*; do
++    [[ -r $supply/type && -r $supply/online ]] || continue
++    s_type=$(<"$supply/type")
++    s_online=$(<"$supply/online")
++    [[ $s_online == "1" ]] || continue
++    if [[ $s_type == "Mains" ]]; then
++      return 0
++    elif [[ ( $s_type == "USB" || $s_type == "Wireless" ) && $battery_discharging == "false" ]]; then
++      if [[ ! -r $supply/scope || $(<"$supply/scope") != "Device" ]]; then
++        return 0
++      fi
++    fi
++  done
++
++  return 1
++}
++
++format_watts() {
++  local watts=$1
++  awk -v w="$watts" 'BEGIN {
++    if (w + 0 < 0) w = -w
++    if (w < 1.0) printf "%.2f W", w
++    else printf "%.1f W", w
++  }'
++}
++
++format_hours_minutes() {
++  local hours=$1
++  awk -v h="$hours" 'BEGIN {
++    if (h + 0 <= 0) exit 1
++    mins = int(h * 60 + 0.5)
++    if (mins < 60) printf "%dm", mins
++    else if (mins % 60 == 0) printf "%dh", int(mins / 60)
++    else printf "%dh %dm", int(mins / 60), mins % 60
++  }'
++}
++
++format_days_hours() {
++  local hours=$1
++  awk -v h="$hours" 'BEGIN {
++    if (h + 0 <= 0) exit 1
++    total_h = int(h + 0.5)
++    if (total_h < 1) {
++      mins = int(h * 60 + 0.5)
++      if (mins < 1) mins = 1
++      printf "%dm", mins
++    } else if (total_h < 24) {
++      printf "%dh", total_h
++    } else {
++      d = int(total_h / 24)
++      rem = total_h % 24
++      if (rem == 0) printf "%dd", d
++      else printf "%dd %dh", d, rem
++    }
++  }'
++}
++
++format_duration_s() {
++  local seconds=$1
++  awk -v s="$seconds" 'BEGIN {
++    if (s + 0 < 60) printf "%ds", int(s + 0.5)
++    else {
++      mins = int((s + 30) / 60)
++      if (mins < 60) printf "%dm", mins
++      else if (mins % 60 == 0) printf "%dh", int(mins / 60)
++      else printf "%dh %dm", int(mins / 60), mins % 60
++    }
++  }'
++}
++
++median_number() {
++  awk 'NF { a[++n] = $1 + 0 } END {
++    if (n == 0) exit 1
++    for (i = 1; i <= n; i++) {
++      for (j = i + 1; j <= n; j++) {
++        if (a[j] < a[i]) { t = a[i]; a[i] = a[j]; a[j] = t }
++      }
++    }
++    if (n % 2 == 1) printf "%.4f\n", a[(n + 1) / 2]
++    else printf "%.4f\n", (a[n / 2] + a[n / 2 + 1]) / 2
++  }'
++}
++
++start_heavy_load() {
++  local cores i
++  cores=$(nproc 2>/dev/null || echo 4)
++  LOAD_PIDS=()
++  for (( i = 0; i < cores; i++ )); do
++    awk 'BEGIN { x = 1.0; while (1) x = sin(x) + cos(x) + 1.0 }' >/dev/null 2>&1 &
++    LOAD_PIDS+=("$!")
++  done
++}
++
++# Sample settled battery draw for <duration_s>. Sets globals:
++#   PHASE_WATTS, PHASE_AC_WARNING
++measure_load_phase() {
++  local label=$1
++  local duration_s=$2
++  local settle_s=$(( duration_s / 3 ))
++  if (( settle_s > 20 )); then
++    settle_s=20
++  fi
++  if (( duration_s <= sample_interval )); then
++    settle_s=0
++  fi
++
++  local start_energy start_now_uwh start_full_uwh start_us
++  start_energy=$(read_battery_energy_uwh)
++  IFS=$'\t' read -r start_now_uwh start_full_uwh <<<"$start_energy"
++  start_us=$(read_uptime_us)
++
++  local samples=()
++  local ac_seen=false
++  local elapsed=0
++  local p_uw live_w phase_state
++
++  while (( elapsed < duration_s )); do
++    if is_on_external_power; then
++      ac_seen=true
++    fi
++
++    if p_uw=$(read_battery_power_uw) && (( p_uw > 0 )); then
++      live_w=$(awk -v uw="$p_uw" 'BEGIN { printf "%.2f", uw / 1000000 }')
++      if (( elapsed >= settle_s )); then
++        samples+=("$live_w")
++      fi
++    else
++      live_w=""
++    fi
++
++    if (( elapsed < settle_s )); then
++      phase_state="settling"
++    else
++      phase_state="sampling"
++    fi
++
++    if [[ -t 1 ]]; then
++      if [[ -n $live_w ]]; then
++        printf '\r  %s (%s): %ds / %ds  ·  %s W   ' "$label" "$phase_state" "$elapsed" "$duration_s" "$live_w"
++      else
++        printf '\r  %s (%s): %ds / %ds   ' "$label" "$phase_state" "$elapsed" "$duration_s"
++      fi
++    fi
++
++    local step=$sample_interval
++    if (( elapsed + step > duration_s )); then
++      step=$(( duration_s - elapsed ))
++    fi
++    sleep "$step"
++    elapsed=$(( elapsed + step ))
++  done
++
++  if p_uw=$(read_battery_power_uw) && (( p_uw > 0 )); then
++    live_w=$(awk -v uw="$p_uw" 'BEGIN { printf "%.2f", uw / 1000000 }')
++    samples+=("$live_w")
++  fi
++
++  if [[ -t 1 ]]; then
++    printf '\r\033[K'
++  fi
++
++  local end_energy end_now_uwh end_full_uwh end_us
++  end_energy=$(read_battery_energy_uwh)
++  IFS=$'\t' read -r end_now_uwh end_full_uwh <<<"$end_energy"
++  end_us=$(read_uptime_us)
++
++  PHASE_AC_WARNING=$ac_seen
++  if (( ${#samples[@]} > 0 )); then
++    PHASE_WATTS=$(printf '%s\n' "${samples[@]}" | median_number)
++  else
++    local wall_us=$(( end_us - start_us ))
++    local delta_uwh=$(( start_now_uwh - end_now_uwh ))
++    PHASE_WATTS=$(awk -v d="$delta_uwh" -v u="$wall_us" 'BEGIN {
++      if (d <= 0 || u <= 0) { print "0"; exit }
++      printf "%.4f", (d / 1000000) / (u / 3600000000)
++    }')
++  fi
++}
++
++wait_for_battery_power() {
++  if ! is_on_external_power; then
++    return 0
++  fi
++
++  print_step "Unplug external power"
++  echo "  This soak test must run on battery power. Unplug the charger to continue."
++  while is_on_external_power; do
++    sleep 1
++  done
++  echo "  Running on battery."
++}
++
++# Verify a system battery is present before starting.
++initial_energy=$(read_battery_energy_uwh 2>/dev/null) || {
++  echo "No system battery found under $power_supply_path." >&2
++  exit 1
++}
++IFS=$'\t' read -r init_now_uwh init_full_uwh <<<"$initial_energy"
++full_wh=$(awk -v u="$init_full_uwh" 'BEGIN { printf "%.1f", u / 1000000 }')
++init_pct=$(awk -v n="$init_now_uwh" -v f="$init_full_uwh" 'BEGIN { printf "%.0f", (n / f) * 100 }')
++machine_name=$(read_machine_name)
++kernel_ver=$(uname -r)
++sleep_mode=$(read_sleep_mode)
++
++print_title "Omarchy Battery Usage Soak Test"
++printf '  Machine:    %s\n' "$machine_name"
++printf '  Kernel:     %s\n' "$kernel_ver"
++printf '  Battery:    %s Wh (%s%% charged)\n' "$full_wh" "$init_pct"
++printf '  Sleep mode: %s\n' "$sleep_mode"
++
++wait_for_battery_power
++
++echo
++echo "Steps:"
++step_num=0
++if [[ $skip_light == "false" ]]; then
++  (( ++step_num ))
++  printf '  %d. Light load (%ds) — measures settled draw on a quiet desktop.\n' "$step_num" "$light_seconds"
++fi
++if [[ $skip_heavy == "false" ]]; then
++  (( ++step_num ))
++  printf '  %d. Heavy load (%ds) — saturates all CPU cores to measure heavy CPU draw.\n' "$step_num" "$heavy_seconds"
++fi
++if [[ $skip_sleep == "false" ]]; then
++  (( ++step_num ))
++  printf '  %d. Deep sleep (10m+ recommended) — suspends and measures real standby drain on wake.\n' "$step_num"
++fi
++
++if (( step_num == 0 )); then
++  echo "  All steps skipped; nothing to measure."
++  exit 0
++fi
++
++heavy_w=""
++light_w=""
++sleep_w=""
++sleep_pct_hr=""
++sleep_dur_s=""
++sleep_s0ix=""
++sleep_note=""
++current_step=0
++
++# Run light load before heavy load so fan spin-down and EC rolling power
++# averages from the heavy phase cannot skew the light-load measurement.
++
++# --- Step: Light load ---
++if [[ $skip_light == "false" ]]; then
++  (( ++current_step ))
++  print_step "Step $current_step of $step_num: Light load"
++  echo "  Close heavy apps, set your screen to normal everyday brightness, and leave"
++  echo "  the keyboard and mouse untouched for ${light_seconds}s."
++  if prompt_continue "Start light load test?"; then
++    measure_load_phase "Light load" "$light_seconds"
++    light_w=$PHASE_WATTS
++    light_life=$(awk -v f="$init_full_uwh" -v w="$light_w" 'BEGIN { if (w + 0 > 0) printf "%.4f", (f / 1000000) / w }' || true)
++    if [[ -n $light_life ]]; then
++      printf '  Measured light load: %s (%s from full)\n' "$(format_watts "$light_w")" "$(format_hours_minutes "$light_life")"
++    else
++      printf '  Measured light load: unmeasured\n'
++    fi
++    if [[ $PHASE_AC_WARNING == "true" ]]; then
++      echo "  Warning: external power was detected during this step."
++    fi
++  else
++    echo "  Skipped light load."
++  fi
++fi
++
++# --- Step: Heavy load ---
++if [[ $skip_heavy == "false" ]]; then
++  (( ++current_step ))
++  print_step "Step $current_step of $step_num: Heavy load"
++  echo "  All CPU cores will run at 100% for ${heavy_seconds}s. Keep the charger unplugged."
++  if prompt_continue "Start heavy load test?"; then
++    start_heavy_load
++    measure_load_phase "Heavy load" "$heavy_seconds"
++    stop_heavy_load
++    heavy_w=$PHASE_WATTS
++    heavy_life=$(awk -v f="$init_full_uwh" -v w="$heavy_w" 'BEGIN { if (w + 0 > 0) printf "%.4f", (f / 1000000) / w }' || true)
++    if [[ -n $heavy_life ]]; then
++      printf '  Measured heavy load: %s (%s from full)\n' "$(format_watts "$heavy_w")" "$(format_hours_minutes "$heavy_life")"
++    else
++      printf '  Measured heavy load: unmeasured\n'
++    fi
++    if [[ $PHASE_AC_WARNING == "true" ]]; then
++      echo "  Warning: external power was detected during this step."
++    fi
++  else
++    echo "  Skipped heavy load."
++  fi
++fi
++
++# --- Step: Deep sleep ---
++if [[ $skip_sleep == "false" ]]; then
++  (( ++current_step ))
++  print_step "Step $current_step of $step_num: Deep sleep ($sleep_mode)"
++  echo "  The laptop will suspend on battery. Leave it asleep for at least 10 minutes"
++  echo "  (30+ minutes or overnight is ideal) without plugging it in, then wake it up"
++  echo "  to finish the report."
++  if prompt_continue "Suspend now for the deep sleep soak?"; then
++    pre_energy=$(read_battery_energy_uwh)
++    IFS=$'\t' read -r pre_now_uwh pre_full_uwh <<<"$pre_energy"
++    pre_uptime_us=$(read_uptime_us)
++    pre_success=$(read_int "$suspend_stats_path/success" 2>/dev/null || true)
++    pre_total_hw_sleep_us=$(read_int "$suspend_stats_path/total_hw_sleep" 2>/dev/null || true)
++    pre_lpi_us=$(read_int "$cpuidle_path/low_power_idle_system_residency_us" 2>/dev/null || true)
++    pre_ac=false
++    if is_on_external_power; then
++      pre_ac=true
++    fi
++
++    if [[ $no_suspend == "true" ]]; then
++      echo "  Suspend the machine now, wait at least 10 minutes, then press Enter after waking."
++      read -r _
++    else
++      echo "  Suspending... wake the laptop when ready."
++      systemctl suspend
++
++      # systemctl suspend can return before the kernel finishes freezing tasks.
++      # Wait until suspend_stats/success increments (or uptime jumps) so we do
++      # not sample before the machine has actually slept and resumed.
++      slept=false
++      if [[ -n $pre_success ]]; then
++        for (( i = 0; i < 15; i++ )); do
++          cur_success=$(read_int "$suspend_stats_path/success" 2>/dev/null || true)
++          if [[ -n $cur_success ]] && (( cur_success > pre_success )); then
++            slept=true
++            break
++          fi
++          sleep 1
++        done
++      else
++        sleep 3
++        cur_uptime_us=$(read_uptime_us)
++        if (( cur_uptime_us - pre_uptime_us >= 10000000 )); then
++          slept=true
++        fi
++      fi
++
++      if [[ $slept == "false" ]]; then
++        if [[ $auto_confirm == "true" ]]; then
++          echo "Suspend did not complete; cannot measure deep sleep." >&2
++          exit 1
++        fi
++        echo "  Waiting for resume... press Enter once the laptop has woken from sleep."
++        read -r _
++      fi
++    fi
++
++    post_energy=$(read_battery_energy_uwh)
++    IFS=$'\t' read -r post_now_uwh post_full_uwh <<<"$post_energy"
++    post_uptime_us=$(read_uptime_us)
++    post_total_hw_sleep_us=$(read_int "$suspend_stats_path/total_hw_sleep" 2>/dev/null || true)
++    post_lpi_us=$(read_int "$cpuidle_path/low_power_idle_system_residency_us" 2>/dev/null || true)
++    post_ac=false
++    if is_on_external_power; then
++      post_ac=true
++    fi
++
++    wall_us=$(( post_uptime_us - pre_uptime_us ))
++    sleep_dur_s=$(( (wall_us + 500000) / 1000000 ))
++    if (( sleep_dur_s < 1 )); then
++      sleep_dur_s=1
++    fi
++    delta_uwh=$(( pre_now_uwh - post_now_uwh ))
++
++    if [[ $pre_ac == "true" || $post_ac == "true" ]] || (( delta_uwh < 0 )); then
++      sleep_note="external power was connected during sleep"
++    elif (( delta_uwh == 0 )); then
++      sleep_w="0"
++      sleep_note="no measurable battery drop over $(format_duration_s "$sleep_dur_s") — sleep longer for an exact reading"
++    else
++      read -r sleep_pct_hr sleep_w < <(awk \
++        -v d="$delta_uwh" -v f="$pre_full_uwh" -v s="$sleep_dur_s" 'BEGIN {
++          hrs = s / 3600
++          dpct = (d / f) * 100
++          dwh = d / 1000000
++          printf "%.2f %.4f\n", dpct / hrs, dwh / hrs
++        }')
++      if (( sleep_dur_s < 300 )); then
++        sleep_note="short sleep ($(format_duration_s "$sleep_dur_s")) — 10m+ gives a cleaner reading"
++      elif awk -v w="$sleep_w" 'BEGIN { exit !(w + 0 >= 1.0) }'; then
++        sleep_note="high sleep draw — check wakeups or sleep residency"
++      fi
++    fi
++
++    if [[ $sleep_mode == "s2idle" ]]; then
++      hw_us=""
++      for candidate in \
++        "$([[ -n $pre_total_hw_sleep_us && -n $post_total_hw_sleep_us ]] && printf '%s' "$(( post_total_hw_sleep_us - pre_total_hw_sleep_us ))")" \
++        "$([[ -n $pre_lpi_us && -n $post_lpi_us ]] && printf '%s' "$(( post_lpi_us - pre_lpi_us ))")"; do
++        [[ $candidate =~ ^[0-9]+$ ]] || continue
++        if awk -v hw="$candidate" -v wall="$wall_us" 'BEGIN { exit !(hw >= 0 && hw <= wall * 1.05) }'; then
++          hw_us=$candidate
++          break
++        fi
++      done
++      if [[ -n $hw_us ]]; then
++        sleep_s0ix=$(awk -v hw="$hw_us" -v wall="$wall_us" 'BEGIN {
++          pct = (hw / wall) * 100
++          if (pct < 0) pct = 0
++          if (pct > 100) pct = 100
++          printf "%.0f%%", pct
++        }')
++      fi
++    fi
++  else
++    echo "  Skipped deep sleep."
++  fi
++fi
++
++# --- Final Summary Report ---
++final_energy=$(read_battery_energy_uwh)
++IFS=$'\t' read -r final_now_uwh final_full_uwh <<<"$final_energy"
++full_wh=$(awk -v u="$final_full_uwh" 'BEGIN { printf "%.1f", u / 1000000 }')
++final_pct=$(awk -v n="$final_now_uwh" -v f="$final_full_uwh" 'BEGIN { printf "%.0f", (n / f) * 100 }')
++
++print_title "Omarchy Battery Usage Report"
++printf '  Machine:    %s  ·  Kernel: %s\n' "$machine_name" "$kernel_ver"
++printf '  Battery:    %s Wh  ·  Sleep mode: %s\n\n' "$full_wh" "$sleep_mode"
++
++if [[ -n $heavy_w ]]; then
++  heavy_full_h=$(awk -v f="$final_full_uwh" -v w="$heavy_w" 'BEGIN { if (w + 0 > 0) printf "%.4f", (f / 1000000) / w }' || true)
++  if [[ -n $heavy_full_h ]]; then
++    printf '  %-20s %8s   (%s from full)\n' "Heavy load" "$(format_watts "$heavy_w")" "$(format_hours_minutes "$heavy_full_h")"
++  else
++    printf '  %-20s %8s\n' "Heavy load" "unmeasured"
++  fi
++fi
++
++if [[ -n $light_w ]]; then
++  light_full_h=$(awk -v f="$final_full_uwh" -v w="$light_w" 'BEGIN { if (w + 0 > 0) printf "%.4f", (f / 1000000) / w }' || true)
++  if [[ -n $light_full_h ]]; then
++    printf '  %-20s %8s   (%s from full)\n' "Light load" "$(format_watts "$light_w")" "$(format_hours_minutes "$light_full_h")"
++  else
++    printf '  %-20s %8s\n' "Light load" "unmeasured"
++  fi
++fi
++
++if [[ -n $sleep_w ]]; then
++  if awk -v w="$sleep_w" 'BEGIN { exit !(w + 0 > 0) }'; then
++    sleep_detail="$(awk -v p="$sleep_pct_hr" 'BEGIN { printf "%.1f%%/h", p + 0 }') over $(format_duration_s "$sleep_dur_s")"
++    if [[ -n $sleep_s0ix ]]; then
++      sleep_detail+=" · S0ix $sleep_s0ix"
++    fi
++    printf '  %-20s %8s   (%s)\n' "Deep sleep" "$(format_watts "$sleep_w")" "$sleep_detail"
++
++    standby_full_h=$(awk -v f="$final_full_uwh" -v w="$sleep_w" 'BEGIN { printf "%.4f", (f / 1000000) / w }')
++    standby_rem_h=$(awk -v n="$final_now_uwh" -v w="$sleep_w" 'BEGIN { if (n + 0 > 0) printf "%.4f", (n / 1000000) / w }' || true)
++    if [[ -n $standby_rem_h ]]; then
++      printf '  %-20s %8s   (%s remaining at %s%%)\n' "Standby from full" "$(format_days_hours "$standby_full_h")" "$(format_days_hours "$standby_rem_h")" "$final_pct"
++    else
++      printf '  %-20s %8s\n' "Standby from full" "$(format_days_hours "$standby_full_h")"
++    fi
++  else
++    printf '  %-20s %8s\n' "Deep sleep" "unmeasured"
++    printf '  %-20s %8s\n' "Standby from full" "—"
++  fi
++fi
++
++if [[ -n $sleep_note ]]; then
++  printf '\n  Note: %s\n' "$sleep_note"
++fi
++echo
 diff --git a/bin/omarchy-capture-screenshot b/bin/omarchy-capture-screenshot
 index 745bee2d4..2cdecd365 100755
 --- a/bin/omarchy-capture-screenshot
@@ -826,10 +1977,22 @@ index 6549c6935..730288404 100755
  omarchy-refresh-config hypr/autostart.lua
  omarchy-refresh-config hypr/bindings.lua
 diff --git a/bin/omarchy-sudo-passwordless b/bin/omarchy-sudo-passwordless
-index b16c98356..32e36bcf6 100755
+index b16c98356..195a0e779 100755
 --- a/bin/omarchy-sudo-passwordless
 +++ b/bin/omarchy-sudo-passwordless
-@@ -483,7 +483,7 @@ change_grant() {
+@@ -3,6 +3,11 @@
+ # omarchy:summary=Toggle passwordless sudo for the current user.
+ # omarchy:args=[MINUTES|permanent|--active|--disable]
+ # omarchy:requires-sudo=true
++# omarchy:hidden=true
++
++# Users reach this as omarchy-security-passwordless-sudo. The file keeps this
++# name: the settings package, its pre-transaction hook and the expiry timers of
++# grants already published all run it by its installed path.
+ 
+ if [[ $- != *p* && ${BASH_SOURCE[0]} == "$0" ]]; then
+   echo "Refusing an unsafe Bash startup for passwordless sudo." >&2
+@@ -483,7 +488,7 @@ change_grant() {
  # during suspend still refreshes on resume.
  schedule_expiry_refresh() {
    [[ $minutes == "permanent" ]] && return 0
@@ -994,17 +2157,208 @@ index 69a9d3467..252ea94f3 100755
  
  update_stay_awake_stopped=0
 diff --git a/bin/omarchy-upgrade-to-quattro b/bin/omarchy-upgrade-to-quattro
-index 794320429..716a8690e 100755
+index 794320429..8142a9d66 100755
 --- a/bin/omarchy-upgrade-to-quattro
 +++ b/bin/omarchy-upgrade-to-quattro
-@@ -1295,7 +1295,6 @@ run_final_system_package_upgrade() {
+@@ -1293,9 +1293,6 @@ run_final_system_package_upgrade() {
+     --overwrite '/etc/mkinitcpio.conf.d/omarchy_hooks.conf' \
+     --overwrite '/etc/mkinitcpio.conf.d/thunderbolt_module.conf' \
      --overwrite '/etc/modprobe.d/omarchy-usb-autosuspend.conf' \
-     --overwrite '/etc/sddm.conf.d/10-theme.conf' \
-     --overwrite '/etc/sddm.conf.d/10-wayland.conf' \
+-    --overwrite '/etc/sddm.conf.d/10-theme.conf' \
+-    --overwrite '/etc/sddm.conf.d/10-wayland.conf' \
 -    --overwrite '/etc/sudoers.d/omarchy-asdcontrol' \
      --overwrite '/etc/sudoers.d/omarchy-passwd-tries' \
      --overwrite '/etc/sudoers.d/omarchy-tzupdate' \
      --overwrite '/etc/sysctl.d/90-omarchy-file-watchers.conf' \
+@@ -1310,9 +1307,7 @@ run_final_system_package_upgrade() {
+     --overwrite '/etc/systemd/system.conf.d/20-omarchy-nofile.conf' \
+     --overwrite '/etc/systemd/user.conf.d/20-omarchy-nofile.conf' \
+     --overwrite '/usr/lib/systemd/system-sleep/unmount-fuse' \
+-    --overwrite '/usr/share/plymouth/themes/omarchy/*' \
+-    --overwrite '/usr/share/sddm/hyprland.lua' \
+-    --overwrite '/usr/share/sddm/themes/omarchy/*'
++    --overwrite '/usr/share/plymouth/themes/omarchy/*'
+ }
+ 
+ run_post_upgrade_update_steps() {
+@@ -1385,12 +1380,88 @@ root_filesystem_encrypted() {
+   as_root bash -c '[[ -s /etc/crypttab ]] && grep -qvE "^[[:space:]]*(#|$)" /etc/crypttab' >/dev/null 2>&1
+ }
+ 
+-should_enable_sddm_autologin() {
++should_enable_autologin() {
+   as_root test -f /etc/sddm.conf.d/autologin.conf && return 0
+   as_root systemctl is-enabled omarchy-seamless-login.service >/dev/null 2>&1 && return 0
+   root_filesystem_encrypted
+ }
+ 
++# SDDM's login as before greetd, autologin included. The omarchy package of a
++# channel without greetd ships its theme, 10-theme.conf and 10-wayland.conf.
++normalize_sddm_login() {
++  local login_user="$1"
++
++  enable_system_service sddm.service
++  as_root install -d -m 0755 /etc/sddm.conf.d
++  cat <<'EOF' | as_root tee /etc/sddm.conf.d/99-omarchy-login.conf >/dev/null
++[Users]
++RememberLastUser=true
++RememberLastSession=true
++EOF
++
++  if should_enable_autologin; then
++    # omarchy:heredoc-expands paths=none -- $login_user is a username, read
++    # back from the root-owned drop-in or falling back to $target_user. Same
++    # mechanism as the old getty override: a name expands, no path does.
++    cat <<EOF | as_root tee /etc/sddm.conf.d/autologin.conf >/dev/null
++[Autologin]
++User=$login_user
++Session=omarchy.desktop
++EOF
++  else
++    as_root rm -f /etc/sddm.conf.d/autologin.conf
++  fi
++
++  as_root install -d -m 0755 -o sddm -g sddm /var/lib/sddm 2>/dev/null || as_root install -d -m 0755 /var/lib/sddm
++  # omarchy:heredoc-expands paths=none -- $target_user is a username, not a
++  # path; SDDM's state file records who logged in last.
++  cat <<EOF | as_root tee /var/lib/sddm/state.conf >/dev/null
++[Last]
++Session=omarchy.desktop
++User=$target_user
++EOF
++  as_root chown sddm:sddm /var/lib/sddm /var/lib/sddm/state.conf 2>/dev/null || true
++
++  if [[ -f /etc/pam.d/sddm ]]; then
++    as_root sed -i '/-auth.*pam_gnome_keyring\.so/d' /etc/pam.d/sddm
++    as_root sed -i '/-password.*pam_gnome_keyring\.so/d' /etc/pam.d/sddm
++  fi
++  if [[ -f /etc/pam.d/sddm-autologin ]]; then
++    as_root sed -i '/pam_faillock\.so preauth/d' /etc/pam.d/sddm-autologin
++    as_root sed -i '/pam_faillock\.so authsucc/d' /etc/pam.d/sddm-autologin
++    as_root sed -i '/auth.*pam_permit\.so/a auth        required    pam_faillock.so authsucc' /etc/pam.d/sddm-autologin
++  fi
++}
++
++normalize_login() {
++  local login_user="" autologin=()
++
++  log "Normalizing login configuration"
++  # The login screen signs in the user SDDM autologged in, while that account
++  # exists, and otherwise the one upgrading.
++  if as_root test -f /etc/sddm.conf.d/autologin.conf; then
++    login_user=$(as_root awk -F= '/^User=/ { print $2; exit }' /etc/sddm.conf.d/autologin.conf 2>/dev/null || true)
++  fi
++  if [[ -z $login_user ]] || ! getent passwd "$login_user" >/dev/null; then
++    login_user=$target_user
++  fi
++  should_enable_autologin && autologin=(--autologin)
++
++  # greetd replaces SDDM once its configuration is written, as the splash
++  # migration does it. Without greetd on the channel, or if the switch fails,
++  # SDDM stays, for that migration to switch once it can. Neither is stopped,
++  # so this session survives until the reboot.
++  if package_installed_exact greetd &&
++    as_root env PATH="$root_path" omarchy-system-login "$login_user" "${autologin[@]}" &&
++    as_root systemctl enable --force greetd.service >/dev/null 2>&1; then
++    as_root systemctl disable sddm.service >/dev/null 2>&1 || true
++    as_root rm -f /etc/sddm.conf.d/autologin.conf /etc/sddm.conf.d/99-omarchy-login.conf
++  else
++    warn "greetd is not on this channel yet or could not be set up; SDDM stays the login screen."
++    normalize_sddm_login "$login_user"
++  fi
++}
++
+ apply_system_transition() {
+   log "Applying Omarchy quattro system transition"
+   [[ -d /usr/share/omarchy ]] || fail "/usr/share/omarchy was not installed."
+@@ -1444,11 +1515,15 @@ EOF
+ EOF
+   as_root ln -sfn ../run/systemd/resolve/stub-resolv.conf /etc/resolv.conf
+ 
+-  # Fresh Omarchy socket-activates Docker. Disable the old always-on service if
+-  # an upgraded install had enabled it, but do not stop running containers mid-upgrade.
++  # Fresh Omarchy socket-activates Docker and CUPS. Disable the old always-on
++  # services if an upgraded install had enabled them, without stopping active
++  # containers or print jobs mid-upgrade. cups.service declares
++  # Also=cups.socket cups.path, so it must be disabled before enabling them.
+   as_root systemctl disable docker.service >/dev/null 2>&1 || true
++  as_root systemctl disable cups.service >/dev/null 2>&1 || true
+ 
+-  enable_system_service cups.service
++  enable_system_service cups.socket
++  enable_system_service cups.path
+   enable_system_service avahi-daemon.service
+   enable_system_service linux-modules-cleanup.service
+   enable_system_service docker.socket
+@@ -1461,46 +1536,10 @@ EOF
+   as_root systemctl disable iwd.service >/dev/null 2>&1 || true
+   enable_system_service bluetooth.service
+   enable_system_service power-profiles-daemon.service
+-  enable_system_service sddm.service
+ 
+   apply_firewall_defaults
+ 
+-  log "Normalizing SDDM login configuration"
+-  # The omarchy package already installed 10-theme.conf and 10-wayland.conf.
+-  as_root install -d -m 0755 /etc/sddm.conf.d
+-  cat <<'EOF' | as_root tee /etc/sddm.conf.d/99-omarchy-login.conf >/dev/null
+-[Users]
+-RememberLastUser=true
+-RememberLastSession=true
+-EOF
+-
+-  local autologin_user
+-  if should_enable_sddm_autologin; then
+-    if as_root test -f /etc/sddm.conf.d/autologin.conf; then
+-      autologin_user=$(as_root awk -F= '/^User=/ { print $2; exit }' /etc/sddm.conf.d/autologin.conf 2>/dev/null || true)
+-    fi
+-    [[ -n ${autologin_user:-} ]] || autologin_user="$target_user"
+-    # omarchy:heredoc-expands paths=none -- $autologin_user is a username, read
+-    # back from the root-owned drop-in or falling back to $target_user. Same
+-    # mechanism as the old getty override: a name expands, no path does.
+-    cat <<EOF | as_root tee /etc/sddm.conf.d/autologin.conf >/dev/null
+-[Autologin]
+-User=$autologin_user
+-Session=omarchy.desktop
+-EOF
+-  else
+-    as_root rm -f /etc/sddm.conf.d/autologin.conf
+-  fi
+-
+-  as_root install -d -m 0755 -o sddm -g sddm /var/lib/sddm 2>/dev/null || as_root install -d -m 0755 /var/lib/sddm
+-  # omarchy:heredoc-expands paths=none -- $target_user is a username, not a
+-  # path; SDDM's state file records who logged in last.
+-  cat <<EOF | as_root tee /var/lib/sddm/state.conf >/dev/null
+-[Last]
+-Session=omarchy.desktop
+-User=$target_user
+-EOF
+-  as_root chown sddm:sddm /var/lib/sddm /var/lib/sddm/state.conf 2>/dev/null || true
++  normalize_login
+ 
+   as_root rm -f /etc/systemd/system/getty@tty1.service.d/autologin.conf
+   as_root rm -f /etc/systemd/system/plymouth-quit.service.d/wait-for-graphical.conf
+@@ -1523,20 +1562,10 @@ EOF
+     /etc/systemd/user.conf.d/99-omarchy-nofile.conf
+   as_root systemctl daemon-reload >/dev/null 2>&1 || true
+ 
+-  if [[ -f /etc/pam.d/sddm ]]; then
+-    as_root sed -i '/-auth.*pam_gnome_keyring\.so/d' /etc/pam.d/sddm
+-    as_root sed -i '/-password.*pam_gnome_keyring\.so/d' /etc/pam.d/sddm
+-  fi
+-
+   if [[ -f /etc/pam.d/system-auth ]]; then
+     as_root sed -i 's|^\(auth\s\+required\s\+pam_faillock.so\)\s\+preauth.*$|\1 preauth silent deny=10 unlock_time=120|' /etc/pam.d/system-auth
+     as_root sed -i 's|^\(auth\s\+\[default=die\]\s\+pam_faillock.so\)\s\+authfail.*$|\1 authfail deny=10 unlock_time=120|' /etc/pam.d/system-auth
+   fi
+-  if [[ -f /etc/pam.d/sddm-autologin ]]; then
+-    as_root sed -i '/pam_faillock\.so preauth/d' /etc/pam.d/sddm-autologin
+-    as_root sed -i '/pam_faillock\.so authsucc/d' /etc/pam.d/sddm-autologin
+-    as_root sed -i '/auth.*pam_permit\.so/a auth        required    pam_faillock.so authsucc' /etc/pam.d/sddm-autologin
+-  fi
+ }
+ 
+ apply_user_transition() {
 diff --git a/default/i18n/en/keybindings.json b/default/i18n/en/keybindings.json
 index 40ee6e365..d7da80849 100644
 --- a/default/i18n/en/keybindings.json

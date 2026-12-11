@@ -926,3 +926,11 @@ bar 仍无法用 region 抗锯齿：niri 的 `ext_background_effect` 遮罩在�
 **验证**（2026-11-29 本机）：打开时钟面板只出现 `WindowFocusChanged(null)`，关闭时才出现 `WindowFocusChanged(84)`；50 帧边框像素在打开期间稳定在失焦色；`wtype -k Escape` 能关闭面板；`omarchy-niri-repatch` 报 `overlay already applied`。niri 源码 `src/handlers/layer_shell.rs` 只在 `was_unmapped && on_demand` 时设置 `layer_shell_on_demand_focus`；`src/input/mod.rs` 在转发前匹配 compositor bind，因此 `Exclusive` 不改变全局键位处理；指针路由由 surface/mask 决定，与 keyboard_interactivity 正交（多屏指针仍需真鼠标验收）。
 
 **补丁**：59 文件 / 176 hunk / 3909 行、md5 `c1ac5eeb4653d1f5b8614962fda73fcd`；`git apply --reverse --check` 通过。
+
+### 8.34 中低风险批次：电池/安全脚本换上游（2026-12-11）
+
+**范围**：只动独立 CLI，不动 shell/QML 与 `omarchy-menu.jsonc`。`bin/omarchy-battery-status` 换成 `dfd243718` 上游版（sysfs 优先），删除本机旧 hunk；新增 `bin/omarchy-battery-limit`、`bin/omarchy-battery-usage`；`bin/omarchy-sudo-passwordless` 换上上游版并保留 `systemd-run --setenv=OMARCHY_PATH`；`bin/omarchy-upgrade-to-quattro` 换上上游版并保留删除 `--overwrite '/etc/sudoers.d/omarchy-asdcontrol'`。
+
+**验证**：五个脚本 `bash -n` 全过；`omarchy-battery-status` 输出 `Battery 79% · Holding at 75-80% · 51Wh`，与旧版一致；`omarchy-battery-limit status --shell` 输出 `state on / supported 1 / mode threshold / end 80 / start 75`；`omarchy-battery-usage --help` 正常。补丁 64 文件 / 200 hunk / 5450 行、md5 `83f4f43987e0eb6eab9eccc7e51ca165`；在运行树 `--reverse --check` 与干净 `2ebf5971a` 上 `--check` 双过。
+
+**边界**：`omarchy-menu.jsonc`、shell/QML、agents、notifications、bar 等未动；下一批再处理。
