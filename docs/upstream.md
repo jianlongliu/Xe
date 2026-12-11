@@ -942,3 +942,11 @@ bar 仍无法用 region 抗锯齿：niri 的 `ext_background_effect` 遮罩在�
 **验证**：四个脚本 `bash -n` 全过，无冲突标记；`launch-editor` 保留无 `uwsm-app` 时的直接启动；`launch-tui` 优先走上游 `omarchy-launch-terminal`，缺 `uwsm-app`/`xdg-terminal-exec` 时回落 ghostty/kitty/alacritty/foot；`system` 保留上游 `suspend/hibernate` 分支与 niri 的 `niri msg action quit --skip-confirmation` logout。补丁 64 文件 / 205 hunk / 5625 行、md5 `f17a79d12559f520f319de3c2ed15e8f`；运行树 `--reverse --check` 与干净 `2ebf5971a` 上 `--check` 双过。
 
 **边界**：未跑图形交互测试；等 vendored 源码同步后再跑 `launch-tui-test` / `system-power-test`。`omarchy-menu.jsonc` 仍未动。
+
+### 8.36 Agents CLI 换上游、移除 commandcode（2026-12-11）
+
+**范围**：`bin/omarchy-agent` 与 `bin/omarchy-default-agent` 以 `dfd243718` 为底，保留 Ante/Antex 的 `agent_self_managed` 分支与启动 case；移除 commandcode 的 case、usage、mise 安装分支和 `--installed` 特判。Agents 面板、manifest、命令用量脚本与 `shell.json` 的 disabled provider 条目未动。
+
+**验证**：两个脚本 `bash -n` 通过、无冲突标记；`omarchy-default-agent --installed antex` 返回 0，`ante` 返回 1，`commandcode` 已按未知 agent 退出；两个文件里不再有 `commandcode` 字样。补丁 64 文件 / 217 hunk / 5881 行、md5 `6fcd62e8ece54ff3c971a1d9235b9606`；运行树 reverse-check 与干净 `2ebf5971a` forward-check 双过。
+
+**边界**：面板/README/图标/`omarchy-agent-usage-commandcode` 仍留到 Agents 面板批次一起删，避免半删后面板引用悬空。

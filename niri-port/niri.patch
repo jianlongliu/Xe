@@ -1,17 +1,177 @@
 diff --git a/bin/omarchy-agent b/bin/omarchy-agent
-index 20dfb6150..d29e4b100 100755
+index 20dfb6150..22756ebbd 100755
 --- a/bin/omarchy-agent
 +++ b/bin/omarchy-agent
-@@ -260,6 +260,28 @@ amp)
+@@ -1,15 +1,20 @@
+ #!/bin/bash
+ 
+ # omarchy:summary=Launch the default coding agent in a terminal
+-# omarchy:args=[--inline] [--pick] [--local-model <recipe>] [--agent <id>] [--provider <fireworks|openrouter|deepseek|minimax|synthetic|zai>] [--app-id=<app-id>]
++# omarchy:args=[--inline] [--pick] [--local-model <recipe>] [--agent <id>] [--provider <fireworks|openrouter|deepseek|minimax|synthetic|zai>] [--session <id>|--continue] [--app-id=<app-id>]
+ # omarchy:examples=omarchy agent | omarchy agent --inline | omarchy agent --agent codex | omarchy agent --provider fireworks
+ 
+ inline=false
+ pick=false
++check_only=false
+ use_local=false
+ local_model=""
+ agent_override=""
+ provider=""
++session=""
++continue_last=false
++account_home_override=""
++account_home_overridden=false
+ app_id="org.omarchy.agent"
+ launch_args=("$@")
+ 
+@@ -25,6 +30,10 @@ while (($#)); do
+       pick=true
+       shift
+       ;;
++    --check)
++      check_only=true
++      shift
++      ;;
+     --local-model)
+       use_local=true
+       local_model=${2:?--local-model needs a recipe id}
+@@ -38,6 +47,19 @@ while (($#)); do
+       provider=${2:?--provider needs a provider id}
+       shift 2
+       ;;
++    --session)
++      session=${2:?--session needs a value}
++      shift 2
++      ;;
++    --continue)
++      continue_last=true
++      shift
++      ;;
++    --account-home=*)
++      account_home_override=${1#--account-home=}
++      account_home_overridden=true
++      shift
++      ;;
+     # A launcher of its own (Codex, Claude Code, Grok Build) gives its windows
+     # their own class, so the dock keeps them under that launcher.
+     --app-id=*)
+@@ -56,6 +78,11 @@ while (($#)); do
+   esac
+ done
+ 
++if [[ -n $session && $continue_last == "true" ]]; then
++  echo "Use either --session or --continue, not both." >&2
++  exit 2
++fi
++
+ # Agents refuse to remember trust for $HOME, so launches from the keybinding or
+ # menu start in the work directory instead of re-asking on every session.
+ [[ $PWD == "$HOME" && -d $HOME/Work ]] && cd "$HOME/Work"
+@@ -110,9 +137,14 @@ if [[ -z $agent ]]; then
+   exit 1
+ fi
+ 
++agent_location=$(type -aP "$agent" | grep -vFm1 /omarchy/agent-accounts/bin/ || true)
++if [[ -z $agent_location || $agent_location == "/usr/bin/$agent" || $agent_location == "/bin/$agent" ]]; then
++  omarchy-agent-cpu-supported "$agent" || exit 1
++fi
++
+ # OpenClaw's launcher sets OpenClaw up when the package became the seed before
+ # this user's OpenClaw moved, so with the package a missing command is its to fix.
+-if omarchy-cmd-missing "$agent" && ! { [[ $agent == "openclaw" ]] && omarchy-pkg-present openclaw; }; then
++if [[ $check_only != "true" ]] && omarchy-cmd-missing "$agent" && ! { [[ $agent == "openclaw" ]] && omarchy-pkg-present openclaw; }; then
+   # An agent you still have a sign-in for can be missing its CLI: removed, or
+   # signed in to on another machine and copied over. Launching it installs the
+   # CLI first and then opens as asked, in this terminal or a floating one.
+@@ -131,13 +163,26 @@ fi
+ 
+ # Agents launched from the keybinding or menu run unattended, so each one starts
+ # with its own spelling of "don't stop to ask". Pi and Ori have none to skip.
++resume_supported=false
+ case "$agent" in
+ opencode)
++  resume_supported=true
+   command=(opencode --auto)
++  if [[ -n $session ]]; then
++    command+=(--session "$session")
++  elif [[ $continue_last == "true" ]]; then
++    command+=(--continue)
++  fi
+   [[ -n ${prompt:-} ]] && command+=(--prompt "$prompt")
+   ;;
+ agy)
++  resume_supported=true
+   command=(agy --dangerously-skip-permissions)
++  if [[ -n $session ]]; then
++    command+=(--conversation "$session")
++  elif [[ $continue_last == "true" ]]; then
++    command+=(--continue)
++  fi
+   [[ -n ${prompt:-} ]] && command+=(--prompt-interactive "$prompt")
+   ;;
+ copilot)
+@@ -153,7 +198,13 @@ crush)
+   fi
+   ;;
+ claude)
++  resume_supported=true
+   command=(claude --permission-mode auto)
++  if [[ -n $session ]]; then
++    command+=(--resume "$session")
++  elif [[ $continue_last == "true" ]]; then
++    command+=(--continue)
++  fi
+   [[ -n ${prompt:-} ]] && command+=(-- "$prompt")
+   ;;
+ grok)
+@@ -170,7 +221,14 @@ openclaw)
+   [[ -n ${prompt:-} ]] && command+=(--message "$prompt")
+   ;;
+ codex)
+-  command=(codex --approve-for-me)
++  resume_supported=true
++  if [[ -n $session ]]; then
++    command=(codex --approve-for-me resume "$session")
++  elif [[ $continue_last == "true" ]]; then
++    command=(codex --approve-for-me resume --last)
++  else
++    command=(codex --approve-for-me)
++  fi
+   [[ -n ${prompt:-} ]] && command+=(-- "$prompt")
+   ;;
+ cursor-agent)
+@@ -205,7 +263,13 @@ ori)
+   [[ -n ${prompt:-} ]] && command+=(--interactive --prompt "$prompt")
+   ;;
+ pi)
++  resume_supported=true
+   command=(pi)
++  if [[ -n $session ]]; then
++    command+=(--session "$session")
++  elif [[ $continue_last == "true" ]]; then
++    command+=(--continue)
++  fi
+   [[ -n ${prompt:-} ]] && command+=("$prompt")
+   ;;
+ kimi)
+@@ -242,7 +306,13 @@ freebuff)
+ kilo)
+   # Kilo is built on OpenCode and shares its flags. Bind the prompt so one
+   # starting with a dash stays literal.
++  resume_supported=true
+   command=(kilo --auto)
++  if [[ -n $session ]]; then
++    command+=(--session "$session")
++  elif [[ $continue_last == "true" ]]; then
++    command+=(--continue)
++  fi
+   [[ -n ${prompt:-} ]] && command+=("--prompt=$prompt")
+   ;;
+ devin)
+@@ -260,12 +330,37 @@ amp)
      command=(amp --dangerously-allow-all)
    fi
    ;;
-+commandcode)
-+  # --yolo skips permission prompts and implies --trust. A positional prompt
-+  # seeds the interactive session; -- keeps one starting with a dash literal.
-+  command=(commandcode --yolo)
-+  [[ -n ${prompt:-} ]] && command+=(-- "$prompt")
-+  ;;
 +ante)
 +  # --yolo is Ante's spelling of "don't stop to ask" (shorthand for
 +  # --permission-mode yolo). Ante's only prompt flag runs a headless turn
@@ -31,6 +191,69 @@ index 20dfb6150..d29e4b100 100755
  *)
    echo "Unsupported default agent: $agent" >&2
    exit 1
+   ;;
+ esac
+ 
++if [[ -n $session || $continue_last == "true" ]] && [[ $resume_supported != "true" ]]; then
++  echo "$agent does not support --session or --continue; omit it to open a new session with --prompt." >&2
++  exit 2
++fi
++
++if [[ $check_only == "true" ]]; then
++  exit 0
++fi
++
+ # A model that is set up but not running, as one opened from its launcher may
+ # be, is started first, in the terminal the agent will have: loading takes a
+ # minute or so, and omarchy-models-warmup puts on a show for it there. So
+@@ -358,22 +453,38 @@ grok) home_env="GROK_HOME" ;;
+ esac
+ if [[ -n $home_env ]]; then
+   account_pin="OMARCHY_AGENT_${agent^^}_HOME"
+-  if [[ -v $account_pin && ${!home_env:-} == "${!account_pin}" ]]; then
+-    unset "$home_env"
+-  fi
+-  unset "$account_pin"
+-  if [[ -z ${!home_env:-} ]]; then
+-    home=$(omarchy-agent-account-home "$agent")
+-    account_env=(env -u "$home_env" "$account_pin=$home")
+-    [[ -n $home ]] && account_env+=("$home_env=$home")
++  if [[ $account_home_overridden == "true" ]]; then
++    account_env=(env -u "$home_env" "$account_pin=$account_home_override")
++    [[ -n $account_home_override ]] && account_env+=("$home_env=$account_home_override")
+     command=("${account_env[@]}" "${command[@]}")
++  else
++    if [[ -v $account_pin && ${!home_env:-} == "${!account_pin}" ]]; then
++      unset "$home_env"
++    fi
++    unset "$account_pin"
++    if [[ -z ${!home_env:-} ]]; then
++      home=$(omarchy-agent-account-home "$agent")
++      account_env=(env -u "$home_env" "$account_pin=$home")
++      [[ -n $home ]] && account_env+=("$home_env=$home")
++      command=("${account_env[@]}" "${command[@]}")
++    elif [[ $inline != "true" ]]; then
++      command=(env "$home_env=${!home_env}" "${command[@]}")
++    fi
+   fi
+ fi
+ 
++# Agents that never set a window title of their own get a proper name instead
++# of their binary's ("agy").
++case "$agent" in
++agy) title="◆ Antigravity" ;;
++*) title="" ;;
++esac
++
+ if [[ $inline == "true" ]]; then
++  [[ -n $title ]] && printf '\e]2;%s\a' "$title"
+   exec "${command[@]}"
+ else
+   # A fixed app-id rather than the default org.omarchy.<binary>, so every agent
+   # window shares one class for window rules and themes to single out.
+-  exec omarchy-launch-tui --app-id="$app_id" "${command[@]}"
++  exec omarchy-launch-tui --app-id="$app_id" ${title:+"--title=$title"} "${command[@]}"
+ fi
 diff --git a/bin/omarchy-agent-usage-commandcode b/bin/omarchy-agent-usage-commandcode
 new file mode 100755
 index 000000000..a0fe51853
@@ -1726,34 +1949,45 @@ index 745bee2d4..2cdecd365 100755
 +    ;;
 +esac
 diff --git a/bin/omarchy-default-agent b/bin/omarchy-default-agent
-index bb2cadaa0..3ef372184 100755
+index bb2cadaa0..182bb2803 100755
 --- a/bin/omarchy-default-agent
 +++ b/bin/omarchy-default-agent
-@@ -1,7 +1,7 @@
+@@ -1,8 +1,8 @@
  #!/bin/bash
  
  # omarchy:summary=Set and launch the default coding agent
 -# omarchy:args=[local|pi|omp|opencode|ori|claude|codex|grok|openclaw|agy|hermes|copilot|crush|cursor-agent|muse|kimi|qwen|dsh|mcode|freebuff|kilo|devin|amp]
-+# omarchy:args=[local|pi|omp|opencode|ori|claude|codex|grok|openclaw|agy|hermes|copilot|crush|cursor-agent|muse|kimi|qwen|dsh|mcode|freebuff|kilo|devin|amp|commandcode|ante|antex]
- # omarchy:examples=omarchy default agent | omarchy default agent codex | omarchy default agent local | omarchy default agent local qwen3.8-27b-gufo
+-# omarchy:examples=omarchy default agent | omarchy default agent codex | omarchy default agent local | omarchy default agent local qwen3.8-27b-gufo
++# omarchy:args=[local|pi|omp|opencode|ori|claude|codex|grok|openclaw|agy|hermes|copilot|crush|cursor-agent|muse|kimi|qwen|dsh|mcode|freebuff|kilo|devin|amp|ante|antex]
++# omarchy:examples=omarchy default agent | omarchy default agent codex | omarchy default agent local | omarchy default agent local qwen4-35b-a3b-gufo
  
  installing=false
-@@ -65,8 +65,11 @@ freebuff) agent="freebuff"; name="Freebuff" ;;
+ checking=false
+@@ -65,8 +65,10 @@ freebuff) agent="freebuff"; name="Freebuff" ;;
  kilo | kilocode | kilo-code) agent="kilo"; name="Kilo" ;;
  devin | devin-cli) agent="devin"; name="Devin CLI" ;;
  amp | ampcode) agent="amp"; name="Amp" ;;
-+commandcode | command-code | cmdc) agent="commandcode"; name="Command Code" ;;
 +ante) agent="ante"; name="Ante"; agent_self_managed=true ;;
 +antex) agent="antex"; name="Antex"; agent_self_managed=true ;;
  *)
 -  echo "Usage: omarchy-default-agent <local|pi|omp|opencode|ori|claude|codex|grok|openclaw|agy|hermes|copilot|crush|cursor-agent|muse|kimi|qwen|dsh|mcode|freebuff|kilo|devin|amp>"
-+  echo "Usage: omarchy-default-agent <local|pi|omp|opencode|ori|claude|codex|grok|openclaw|agy|hermes|copilot|crush|cursor-agent|muse|kimi|qwen|dsh|mcode|freebuff|kilo|devin|amp|commandcode|ante|antex>"
++  echo "Usage: omarchy-default-agent <local|pi|omp|opencode|ori|claude|codex|grok|openclaw|agy|hermes|copilot|crush|cursor-agent|muse|kimi|qwen|dsh|mcode|freebuff|kilo|devin|amp|ante|antex>"
    exit 1
    ;;
  esac
-@@ -87,6 +90,22 @@ elif [[ $agent == "pi" || $agent == "local" ]]; then
-   # there is nothing to install.
-   agent_present() { true; }
+@@ -84,9 +86,20 @@ if [[ -n ${agent_installer:-} ]]; then
+   agent_install() { "$agent_installer" --now; }
+ elif [[ $agent == "pi" || $agent == "local" ]]; then
+   # Pi is one of Omarchy's base packages, and the local model opens in it, so
+-  # there is nothing to install.
+-  agent_present() { true; }
++  # there is nothing to install. Reject the packaged binary on CPUs without
++  # SSE4.2/POPCNT while allowing a user-installed pi on PATH.
++  agent_present() {
++    local location
++    location=$(type -aP pi | grep -vFm1 /omarchy/agent-accounts/bin/) || return 1
++    [[ $location != "/usr/bin/pi" && $location != "/bin/pi" ]] || omarchy-agent-cpu-supported "$agent" 2>/dev/null
++  }
    agent_install() { true; }
 +elif [[ -n ${agent_self_managed:-} ]]; then
 +  # Ante ships its own launcher (nothing mise-shaped to point at) and updates
@@ -1761,28 +1995,50 @@ index bb2cadaa0..3ef372184 100755
 +  # and there is nothing to install. See behavior.md §8 第 40 条.
 +  agent_present() { omarchy-cmd-present "$agent"; }
 +  agent_install() { agent_present; }
-+elif [[ $agent == "commandcode" ]]; then
-+  # Command Code is not in Omarchy's curated repository. The port installs it
-+  # as an npm tool through mise, the way the old per-agent declarations did.
-+  agent_present() { omarchy-cmd-present commandcode; }
-+  agent_install() {
-+    if ! mise where node &>/dev/null; then
-+      mise install node || return 1
-+    fi
-+    mise use -g npm:command-code
-+  }
  else
    agent_present() { omarchy-install-ai-cli --check "$agent"; }
    agent_install() { omarchy-install-ai-cli "$agent"; }
-@@ -100,7 +119,7 @@ fi
- if [[ $selecting == "true" ]] && ! agent_present; then
+@@ -97,15 +110,26 @@ if [[ $checking == "true" ]]; then
+   exit
+ fi
+ 
+-if [[ $selecting == "true" ]] && ! agent_present; then
++agent_is_present=false
++agent_present && agent_is_present=true
++
++if [[ $agent_is_present == "false" ]]; then
++  omarchy-agent-cpu-supported "$agent" || exit 1
++  if [[ $agent == "pi" || $agent == "local" ]]; then
++    echo "$name is not installed" >&2
++    exit 1
++  fi
++fi
++
++if [[ $selecting == "true" && $agent_is_present == "false" ]]; then
    # The agents panel's star on a subscription whose CLI isn't installed here
    # installs it in a terminal, then makes it the default.
 -  if [[ -z ${agent_installer:-} && $agent != "local" && $agent != "pi" ]]; then
-+  if [[ -z ${agent_installer:-} && -z ${agent_self_managed:-} && $agent != "local" && $agent != "pi" && $agent != "commandcode" ]]; then
++  if [[ -z ${agent_installer:-} && -z ${agent_self_managed:-} ]]; then
      exec omarchy-launch-floating-terminal-with-presentation "omarchy-install-ai-cli $agent && omarchy-default-agent --select $agent"
    fi
    echo "$name is not installed" >&2
+   exit 1
+-elif [[ $installing == "false" ]] && ! agent_present; then
++elif [[ $installing == "false" && $agent_is_present == "false" ]]; then
+   exec omarchy-launch-floating-terminal-with-presentation omarchy-default-agent --install "$agent"
+ fi
+ 
+@@ -114,10 +138,6 @@ if [[ $installing == "true" ]] && ! agent_install; then
+   exit 1
+ fi
+ 
+-if [[ $agent == "claude" ]]; then
+-  omarchy-install-chromium-claude 2>/dev/null || true
+-fi
+-
+ mkdir -p "$(dirname "$agent_file")"
+ printf '%s\n' "$agent" >"$agent_file"
+ if [[ $agent == "local" && -n ${2:-} ]]; then
 diff --git a/bin/omarchy-launch-editor b/bin/omarchy-launch-editor
 index f89ed6b9f..abbde8a68 100755
 --- a/bin/omarchy-launch-editor
