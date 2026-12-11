@@ -968,3 +968,11 @@ bar 仍无法用 region 抗锯齿：niri 的 `ext_background_effect` 遮罩在�
 **验证**：`omarchy-restart-shell` 后 `omarchy-shell shell ping` = ok；全屏截图确认 bar、Agents、Power、Display 面板正常；定向 shell 测试通过：agents-panel、bar、menu、monitor、power、dock、image-picker、tray、clipboard、battery、default-agent、launch-tui、system-power。已知测试夹具限制：notifications/overlay 的 Node 夹具未定义 `Niri`，keyboard-layout 用真实 `hyprctl` 垫片时状态码不符；均非运行时错误。补丁 210 文件 / 873 hunk / 27255 行、md5 `b33b730a6b68bbb45894e737a0f6d3d4`；运行树 reverse-check 与干净 `2ebf5971a` forward-check 双过。
 
 **边界**：`default/omarchy/omarchy-menu.jsonc` 与菜单 i18n 仍未动；全量 vendored 源码同步未做，所以当前 patch 含 dfd shell 的完整差分，后续 FF 到 dfd 时应重导并缩回本地差分量。
+
+### 8.39 Omarchy menu 定义换上游（2026-12-11）
+
+**范围**：`default/omarchy/omarchy-menu.jsonc` 以 `dfd243718` 为底，保留 niri 配置入口（Hyprland→Niri、`binds.kdl`/`input.kdl`/`monitor.kdl`、Hyprsunset `when:false`、Niri Theme），以及 `install.package` / `install.aur` / `remove.package` 的 `xdg-terminal-exec` 回退；新增上游 SSH、TPM、Secure Boot、Passwordless 等安全菜单项与 `setup.monitors`。`default/i18n/en/menu.json` 与 `zh-CN/menu.json` 跟上游并保留 Niri 标签，zh-CN 补“显示器”；`default/i18n/en/keybindings.json` 取上游，去掉本地旧应用标签删减。
+
+**验证**：`menu-test`、`menu-guards`、`menu-images`、`menu-plugin`、`menu-guard-budget`、`keybindings-menu` 全过；`menu-open-budget` 的 scratch shell 图层映射失败，属测试夹具/scratch 环境问题。真机 `omarchy.menu` 打开根菜单截图确认 Apps / Appearance / Trigger / Setup / Install / Remove / Update / Learn / System 正常。补丁 210 文件 / 919 hunk / 28160 行、md5 `63f410f39cd681db9b7fded0b5539a5c`；运行树 reverse-check 与干净 `2ebf5971a` forward-check 双过。
+
+**边界**：`menu-open-budget` 未过；zh-TW 及其他语言的 `menu.json` 未同步，缺键回落英文。

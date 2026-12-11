@@ -81,6 +81,9 @@
   "plugins": [
     {
       "id": "jianlongliu.split-lock"
+    },
+    {
+      "id": "omarchy.menu"
     }
   ],
   "version": 1
