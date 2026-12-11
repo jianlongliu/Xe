@@ -219,19 +219,9 @@ The overview backdrop needs no adjustment: niri draws that layer itself, so the 
 
 ## Upstream sync status
 
-The port currently tracks upstream `quattro` at **`2ebf5971a`** (2026-11-27, the
-`v4.6.0-rc1` line plus three commits), fast-forwarded from `723072a55` on
-2026-11-27 — 593 commits, 3830 files, +167695/−106276. `v4.6.0-rc1` is a tag on
-`quattro` itself, not a separate release branch. The current `niri.patch` has
-**59 files / 175 hunks / 3888 lines**, md5
-`93232888ddab62bef847fd27a964193e` (untracked overlay files are separate). This
-sync updated the running tree, the overlay patch, and the vendored `bin/`/`shell/`
-source snapshot; the snapshot is now `2ebf5971a` as well. Upstream `origin/quattro`
-has since moved to `a11b6a601`; `niri.patch` applies cleanly there, but the running
-tree has not been pulled past `2ebf5971a`.
+The runtime now carries upstream `quattro` at **`dfd2437`** (2026-12-11) for the shell, menu, security/battery scripts and agent CLIs. The vendored source snapshot in this repo is still `2ebf5971a`; the full vendored sync is the next step. The current `niri.patch` has **210 files / 919 hunks / 28160 lines**, md5 `63f410f39cd681db9b7fded0b5539a5c`. It applies cleanly to a fresh `2ebf5971a` checkout and reverse-checks against the running tree. Upstream `quattro` is 555 commits past `2ebf5971a`; this branch ports the shell/menu/security/battery/CLI slices, not the whole tree.
 
-Upstream still has **no niri support** at `2ebf5971a`; Hyprland coupling remains, and everything
-below exists because of that.
+Upstream still has **no niri support** at `dfd2437`; Hyprland coupling remains, and everything below exists because of that.
 
 ### Carried through the merge
 
@@ -239,10 +229,12 @@ below exists because of that.
 |---|---|
 | Floating bar (float gap, rounded corners, frosted blur) | Grafted onto upstream's new `barStrip`. `exclusiveZone` now includes `floatGap`, so windows no longer sit a band of dead desktop below the strip |
 | Monitor resolution tier slider | **Retired 2026-11-05** at the user's request, ahead of upstream's +1044/−289 rewrite of `panels/monitor/Panel.qml`. The 235-line implementation is archived under `~/.local/state/backups/omarchy-pre-ff-quattro-*/retired-monitor-panel/` with its 14-hunk diff, the `omarchy-niri-monitor-modes` shim, the model test and restore instructions |
-| Battery charge threshold (sysfs-first) | Kept, plus upstream's improvement: it resolves the battery through UPower instead of a `BAT*` glob |
+| Battery charge threshold (sysfs-first) | Upstream now owns it (2026-12-11): the local `omarchy-battery-status` hunk was dropped, and `omarchy-battery-limit` / `omarchy-battery-usage` were adopted; the local TLP charge-limit UI is retired |
 | `Niri.qml` compositor shim | Currently 456 lines: `monitors`, `monitorFor`, `toplevels`, `refresh*`, `dispatch`, and `fullscreenOn` — the last one because `niri msg windows` carries no fullscreen flag, so it compares a window's `tile_size` against the output's logical size (fullscreen tiles to exactly that) |
 | `OverlayWindow.qml` | Upstream file used by menu, clipboard and image picker. It read `Hyprland.monitors`, which is always empty on niri, so `contentReady` never became true and every panel rendered at opacity 0 — patched to `Niri`. The OSD no longer uses it: the port keeps a card-sized `PanelWindow` so the compositor-side blur cannot frost the whole display |
-| Default agent selector | Upstream 4.6 removed the Agent menu and made the panel account-first; a harness without a usage provider has no row to star. The port adds a collapsible **Default agent** row that enumerates installed harnesses with `omarchy-default-agent --installed` and writes the choice through `--select`. Current list: Pi, OpenCode, Grok, DeepSeek Harness, Ante, Antex; commandcode is not installed and its provider is explicitly disabled |
+| Default agent selector | Upstream 4.6 removed the Agent menu and made the panel account-first; a harness without a usage provider has no row to star. The port adds a collapsible **Default agent** row that enumerates installed harnesses with `omarchy-default-agent --installed` and writes the choice through `--select`. Current list: Pi, OpenCode, Grok, DeepSeek Harness, Ante, Antex. Command Code was removed from the CLI, panel, manifest, README and assets on 2026-12-11 |
+| Shell / menu (2026-12-11) | Runtime shell replaced with `dfd2437`; six QML conflicts resolved; menu definition and en/zh-CN translations merged; `omarchy.menu` enabled in the user `shell.json` |
+| Security and battery (2026-12-11) | Adopted upstream `omarchy-security-*`, TPM/LUKS and voice commands plus `omarchy-battery-limit` / `omarchy-battery-usage`; local TLP charge-limit UI retired |
 | Toast frost | Upstream narrowed the notification surface and dropped the client blur region; the layer rule carried only `xray`, so nothing was frosted. Restored as a client-side `Region` + `blur true` in the rule |
 | Apps grid frost | Upstream's new `omarchy.dock` grid spans the screen and relies on Hyprland's `ignore_alpha`. Given a client region plus an `omarchy-dock-apps` layer rule. **The dock itself is disabled** (`disabledPlugins`): upstream draws it with no backdrop at all (`color: "transparent"`, no `Rectangle` behind the icons), and its default pins are apps this machine does not have |
 | Bar icon centring | `OpticalGlyph` reported the ink centre before rotation, so the pocket's mark (which turns 90° when it opens) was placed as if it had not. `BarIconButton` also gained `contentOffsetY` for glyphs whose ink is far shorter than their line box |

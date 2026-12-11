@@ -200,12 +200,9 @@ cd Xe
 
 ## 上游同步状态
 
-本移植当前跟到上游 `quattro` 的 **`2ebf5971a`**（2026-11-27，`v4.6.0-rc1` 线再加 3 个提交）——
-2026-11-27 从 `723072a55` 快进，共 593 个提交、3830 个文件、+167695/−106276。`v4.6.0-rc1`
-是打在 `quattro` 上的 tag，不是单独的发布分支。当前 `niri.patch` 为 **59 文件 / 175 hunk / 3888 行**，md5
-`93232888ddab62bef847fd27a964193e`（未跟踪的覆盖层文件另计）。本轮同步了运行树、覆盖层补丁与 vendored 的 `bin/`/`shell/` 源码快照；快照现在也是 `2ebf5971a`。上游 `origin/quattro` 已到 `a11b6a601`，`niri.patch` 在其上 `git apply --check` 通过，但运行树尚未拉过 `2ebf5971a`。
+运行树现已通过 `sync/dfd-lowrisk` 跟到上游 `quattro` 的 **`dfd2437`**（2026-12-11）——覆盖 shell、menu、安全/电池脚本与 agent CLI。仓库里的 vendored 源码快照仍是 `2ebf5971a`，全量 vendored 同步是下一步。当前 `niri.patch` 为 **210 文件 / 919 hunk / 28160 行**，md5 `63f410f39cd681db9b7fded0b5539a5c`；它在干净的 `2ebf5971a` 上 `git apply --check` 通过，运行树 `--reverse --check` 也过。上游 `quattro` 已比 `2ebf5971a` 多 555 个提交；本轮只移植 shell/menu/安全/电池/CLI 这几块，不是整树。
 
-上游**仍然没有 niri 支持**：`2ebf5971a` 上仍是 Hyprland 耦合。下面每一条都是这个前提的产物。
+上游**仍然没有 niri 支持**：`dfd2437` 上仍是 Hyprland 耦合。下面每一条都是这个前提的产物。
 
 ### 合并后保留的东西
 
@@ -213,10 +210,12 @@ cd Xe
 |---|---|
 | 浮动 bar（间隙、圆角、霜化） | 接进上游新的 `barStrip`；`exclusiveZone` 现在算上 `floatGap`，窗口与条带之间不再多出一圈死桌面 |
 | 显示器分辨率档位滑块 | **2026-11-05 已退役**（用户决定），在上游重写 `panels/monitor/Panel.qml`（+1044/−289）之前动手。235 行实现连同 14 hunk 差分、`omarchy-niri-monitor-modes` 垫片、模型测试与恢复步骤归档在 `~/.local/state/backups/omarchy-pre-ff-quattro-*/retired-monitor-panel/` |
-| 电池充电阈值（sysfs 优先） | 保留，并吸收上游改进：电池路径由 UPower 解析，不再用 `BAT*` 通配 |
+| 电池充电阈值（sysfs 优先） | 2026-12-11 起由上游接管：本地 `omarchy-battery-status` hunk 已删，新增 `omarchy-battery-limit` / `omarchy-battery-usage`；本地 TLP 充电上限 UI 退役 |
 | `Niri.qml` 合成器垫片 | 当前 456 行：`monitors`、`monitorFor`、`toplevels`、`refresh*`、`dispatch`，以及 `fullscreenOn` —— 后者因为 `niri msg windows` 不报告全屏标志，改为拿窗口的 `tile_size` 与输出的逻辑尺寸比对（全屏时两者恰好相等） |
 | `OverlayWindow.qml` | 上游文件，菜单、剪贴板与图片选择器走它。它读 `Hyprland.monitors`，在 niri 上恒为空 ⇒ `contentReady` 永远为假 ⇒ **每个面板都以 opacity 0 渲染**。已改指 `Niri`。OSD 不再走它：移植保留卡片大小的 `PanelWindow`，避免合成器侧模糊糊满整屏 |
-| Default agent 选择器 | 上游 4.6 删掉 Agent 菜单、面板改成 account-first；没有 usage provider 的 harness 没有行可挂星标。移植层在面板顶部加折叠式 **Default agent**：用 `omarchy-default-agent --installed` 枚举已安装 harness，选择后走 `--select`。当前列表：Pi、OpenCode、Grok、DeepSeek Harness、Ante、Antex；commandcode 未安装，且 provider 已显式禁用 |
+| Default agent 选择器 | 上游 4.6 删掉 Agent 菜单、面板改成 account-first；没有 usage provider 的 harness 没有行可挂星标。移植层在面板顶部加折叠式 **Default agent**：用 `omarchy-default-agent --installed` 枚举已安装 harness，选择后走 `--select`。当前列表：Pi、OpenCode、Grok、DeepSeek Harness、Ante、Antex。commandcode 已于 2026-12-11 从 CLI、面板、manifest、README 与图标中移除 |
+| Shell / menu（2026-12-11） | 运行树 shell 换到 `dfd2437`；6 个 QML 冲突已解；菜单定义与 en/zh-CN 翻译合入；`omarchy.menu` 已在用户 `shell.json` 启用 |
+| 安全 / 电池（2026-12-11） | 跟上游 `omarchy-security-*`、TPM/LUKS 与 voice 命令，新增 `omarchy-battery-limit` / `omarchy-battery-usage`；本地 TLP 充电上限 UI 退役 |
 | 通知霜化 | 上游把通知表面改窄并丢了客户端区域，layer 规则只剩 `xray` ⇒ 完全无霜化。恢复为客户端 `Region` + 规则里 `blur true` |
 | Apps 网格霜化 | 上游新增的 `omarchy.dock` 网格铺满屏幕、在 Hyprland 上靠 `ignore_alpha`。补了客户端区域 + `omarchy-dock-apps` 的 layer 规则。**dock 本体已禁用**（`disabledPlugins`）：上游画的 dock 完全没有背景板（`color: "transparent"`，图标后面没有任何 `Rectangle`），默认 pinned 的应用本机又基本没装 |
 | bar 图标居中 | `OpticalGlyph` 报的是**旋转前**的墨迹中心，pocket 的标记展开时转 90° ⇒ 按没转的位置摆。另外 `BarIconButton` 新增 `contentOffsetY`，给墨迹远矮于行盒的字形用 |

@@ -1,6 +1,6 @@
 # 上游跟进 — Omarchy on niri 卷（upstream）
 
-> **2026-11-29 当前状态与勘误**：运行树仍在 `4.6.0-rc1` 线的 `2ebf5971a`；上游 `origin/quattro` 已到 `a11b6a601`，补丁在该提交上 `git apply --check` 通过，尚未拉取。`omarchy-migrate --pending` 有 8 条（已跑 49 条、遗弃 169 条），见 [已知问题](known-issues.md)。本卷下方保留各阶段历史快照，不应把旧记录当作当前验收结果。
+> **2026-12-11 当前状态**：运行树已通过 `sync/dfd-lowrisk` 部分同步到上游 `quattro` tip `dfd243718`（shell、menu、安全/电池脚本与 agent CLI；vendored 源码快照仍为 `2ebf5971a`，全量 FF 未做）。`niri.patch` 为 210 文件 / 919 hunk / 28160 行、md5 `63f410f39cd681db9b7fded0b5539a5c`；运行树 `--reverse --check` 与干净 `2ebf5971a` 上 `git apply --check` 双过。`omarchy-menu.jsonc` 已合入并在用户 `shell.json` 启用。Migration 分流未在本轮重跑；上次记录为 8 条待跑（已跑 49、遗弃 169），见 [已知问题](known-issues.md)。本卷下方保留各阶段历史快照，不应把旧记录当作当前验收结果。
 
 > 文档只有一份：本文件（`docs/upstream.md`）。
 > 本卷 2026-09-20 从 `docs/omarchy-on-niri-port.md` 抽出（模块化拆分），**编号一律沿用原号** ——
