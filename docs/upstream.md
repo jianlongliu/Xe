@@ -934,3 +934,11 @@ bar 仍无法用 region 抗锯齿：niri 的 `ext_background_effect` 遮罩在�
 **验证**：五个脚本 `bash -n` 全过；`omarchy-battery-status` 输出 `Battery 79% · Holding at 75-80% · 51Wh`，与旧版一致；`omarchy-battery-limit status --shell` 输出 `state on / supported 1 / mode threshold / end 80 / start 75`；`omarchy-battery-usage --help` 正常。补丁 64 文件 / 200 hunk / 5450 行、md5 `83f4f43987e0eb6eab9eccc7e51ca165`；在运行树 `--reverse --check` 与干净 `2ebf5971a` 上 `--check` 双过。
 
 **边界**：`omarchy-menu.jsonc`、shell/QML、agents、notifications、bar 等未动；下一批再处理。
+
+### 8.35 launch/system 脚本换上游（2026-12-11）
+
+**范围**：`bin/omarchy-launch-editor` 三方合入；`bin/omarchy-launch-floating-terminal-with-presentation`、`bin/omarchy-launch-tui`、`bin/omarchy-system` 以 `dfd243718` 为底，保留 niri 的终端回退与 niri logout 分支；`bin/omarchy-launch-terminal` 在 `2ebf5971a` 已存在且与 dfd 一致，不新增补丁 hunk。
+
+**验证**：四个脚本 `bash -n` 全过，无冲突标记；`launch-editor` 保留无 `uwsm-app` 时的直接启动；`launch-tui` 优先走上游 `omarchy-launch-terminal`，缺 `uwsm-app`/`xdg-terminal-exec` 时回落 ghostty/kitty/alacritty/foot；`system` 保留上游 `suspend/hibernate` 分支与 niri 的 `niri msg action quit --skip-confirmation` logout。补丁 64 文件 / 205 hunk / 5625 行、md5 `f17a79d12559f520f319de3c2ed15e8f`；运行树 `--reverse --check` 与干净 `2ebf5971a` 上 `--check` 双过。
+
+**边界**：未跑图形交互测试；等 vendored 源码同步后再跑 `launch-tui-test` / `system-power-test`。`omarchy-menu.jsonc` 仍未动。

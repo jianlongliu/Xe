@@ -1784,10 +1784,53 @@ index bb2cadaa0..3ef372184 100755
    fi
    echo "$name is not installed" >&2
 diff --git a/bin/omarchy-launch-editor b/bin/omarchy-launch-editor
-index f89ed6b9f..f90dbc277 100755
+index f89ed6b9f..abbde8a68 100755
 --- a/bin/omarchy-launch-editor
 +++ b/bin/omarchy-launch-editor
-@@ -45,6 +45,11 @@ nvim | vim | vi | nano | micro | hx | helix | fresh)
+@@ -1,16 +1,20 @@
+ #!/bin/bash
+ 
+ # omarchy:summary=Launch the default editor selected via Omarchy defaults.
+-# omarchy:args=[--inline] <path>
++# omarchy:args=[--inline|--terminal] <path>
+ 
+ default_editor="$HOME/.local/state/omarchy/defaults/editor"
+ 
+-if [[ ${1:-} == "--inline" ]]; then
+-  inline=true
+-  shift
+-else
+-  inline=false
+-fi
++# --inline waits for the editor; --terminal also keeps it in the calling
++# terminal, so a window editor gives way to vi.
++inline=false
++terminal=false
++case ${1:-} in
++--inline) inline=true && shift ;;
++--terminal) inline=true && terminal=true && shift ;;
++esac
++
++terminal_editors="nvim vim vi nano micro hx helix fresh"
+ 
+ if [[ -f $default_editor ]]; then
+   read -r editor <"$default_editor"
+@@ -23,9 +27,11 @@ fi
+ 
+ omarchy-cmd-present "$editor" || editor="nvim"
+ 
+-# Plain is a window, so a session without a display (SSH, a TTY) edits in vi
+-# instead, which every install has.
+-[[ ${editor##*/} == plain && -z ${WAYLAND_DISPLAY:-} ]] && editor="vi"
++# A window editor can't open in a terminal, nor in a session without a display
++# (SSH, a TTY), so those edit in vi, which works everywhere.
++if [[ $terminal == "true" || -z ${WAYLAND_DISPLAY:-} ]] && [[ " $terminal_editors " != *" ${editor##*/} "* ]]; then
++  editor="vi"
++fi
+ 
+ case "${editor##*/}" in
+ plain)
+@@ -45,6 +51,11 @@ nvim | vim | vi | nano | micro | hx | helix | fresh)
    fi
    ;;
  *)
@@ -1801,18 +1844,25 @@ index f89ed6b9f..f90dbc277 100755
    ;;
  esac
 diff --git a/bin/omarchy-launch-floating-terminal-with-presentation b/bin/omarchy-launch-floating-terminal-with-presentation
-index 4497ff0dd..dd5988d49 100755
+index 4497ff0dd..a37cc2b9e 100755
 --- a/bin/omarchy-launch-floating-terminal-with-presentation
 +++ b/bin/omarchy-launch-floating-terminal-with-presentation
-@@ -11,4 +11,16 @@ cmd="$*"
- # 130 is the user bailing with Ctrl-C; anything else gets the Done/Failed prompt.
+@@ -3,12 +3,18 @@
+ # omarchy:summary=Launch a floating terminal with the Omarchy presentation wrapper
+ # omarchy:args=<command>
+ 
+-# Export the current theme's gum styling so gum widgets match the active theme
+-# even after a theme switch (the inherited environment is captured at login).
+-source omarchy-restart-gum
+-
+ cmd="$*"
+-# 130 is the user bailing with Ctrl-C; anything else gets the Done/Failed prompt.
++# Cancellation (130) closes the window without a Done/Failed prompt.
  presentation_script="omarchy-show-logo; $cmd; code=\$?; if (( code != 130 )); then omarchy-show-done \$code; fi"
  
 -exec setsid uwsm-app -- xdg-terminal-exec --app-id=org.omarchy.terminal --title=Omarchy -e bash -c "$presentation_script"
-+# Hyprland/uwsm session: uwsm-app + xdg-terminal-exec. niri has neither, so
-+# fall back to a Wayland terminal (ghostty, matching niri's Mod+Return bind).
 +if omarchy-cmd-present uwsm-app xdg-terminal-exec; then
-+  exec setsid uwsm-app -- xdg-terminal-exec --app-id=org.omarchy.terminal --title=Omarchy -e bash -c "$presentation_script"
++  exec setsid uwsm-app -p OOMPolicy=continue -- xdg-terminal-exec --app-id=org.omarchy.terminal --title=Omarchy -e bash -c "$presentation_script"
 +fi
 +
 +for term in ghostty kitty alacritty foot; do
@@ -1936,20 +1986,58 @@ index 612d25d7a..429baeaa5 100755
    # Relaunching into a session already tearing down burns the attempt budget.
    compositor_alive || exit 0
 diff --git a/bin/omarchy-launch-tui b/bin/omarchy-launch-tui
-index f070e4bc4..18ef6ecfe 100755
+index f070e4bc4..27a98efe7 100755
 --- a/bin/omarchy-launch-tui
 +++ b/bin/omarchy-launch-tui
-@@ -19,4 +19,16 @@ if [[ ${NO_COLOR:-} == "1" && ${PAGER:-} == "cat" ]]; then
+@@ -1,13 +1,31 @@
+ #!/bin/bash
+ 
+ # omarchy:summary=Launch a TUI command in the default terminal with Omarchy styling
+-# omarchy:args=[--app-id=<app-id>] <command> [args...]
++# omarchy:args=[--app-id=<app-id>] [--title=<title>] <command> [args...]
+ 
+-if [[ ${1:-} == --app-id=* ]]; then
+-  APP_ID="${1#--app-id=}"
++APP_ID=""
++TITLE=""
++while [[ ${1:-} == --app-id=* || ${1:-} == --title=* ]]; do
++  case $1 in
++  --app-id=*) APP_ID="${1#--app-id=}" ;;
++  --title=*) TITLE="${1#--title=}" ;;
++  esac
+   shift
+-else
+-  APP_ID="org.omarchy.$(basename -- "$1")"
++done
++[[ -z $APP_ID ]] && APP_ID="org.omarchy.$(basename -- "$1")"
++
++# Without --title, the window is named after the command it runs.
++if [[ -z $TITLE ]]; then
++  TITLE=$1
++  if [[ $TITLE == "env" ]]; then
++    skip=0
++    for arg in "${@:2}"; do
++      if (( skip )); then skip=0; continue; fi
++      [[ $arg == "-u" ]] && { skip=1; continue; }
++      [[ $arg != -* && $arg != *=* ]] && { TITLE=$arg; break; }
++    done
++  fi
++  TITLE=$(basename -- "$TITLE")
+ fi
+ 
+ # An agent runs its commands with colors and paging switched off (NO_COLOR=1 with
+@@ -19,4 +37,17 @@ if [[ ${NO_COLOR:-} == "1" && ${PAGER:-} == "cat" ]]; then
    [[ ${GIT_PAGER:-} == "cat" ]] && unset GIT_PAGER
  fi
  
 -exec setsid uwsm-app -- xdg-terminal-exec --app-id="$APP_ID" -e "$1" "${@:2}"
-+# Hyprland/uwsm session: uwsm-app + xdg-terminal-exec. niri has neither, so
-+# fall back to a Wayland terminal (ghostty, matching niri's Mod+Return bind).
-+if omarchy-cmd-present uwsm-app xdg-terminal-exec; then
-+  exec setsid uwsm-app -- xdg-terminal-exec --app-id="$APP_ID" -e "$1" "${@:2}"
++# Prefer the upstream launcher when the niri session has the shims it needs.
++if [[ -x $OMARCHY_PATH/bin/omarchy-launch-terminal ]] && omarchy-cmd-present uwsm-app xdg-terminal-exec; then
++  exec "$OMARCHY_PATH/bin/omarchy-launch-terminal" --dir="$PWD" --app-id="$APP_ID" -e \
++    sh -c 'printf "\033]2;%s\007" "$1"; shift; exec "$@"' _ "$TITLE" "$@"
 +fi
 +
++# niri fallback: no uwsm-app/xdg-terminal-exec in a bare session.
 +for term in ghostty kitty alacritty foot; do
 +  if omarchy-cmd-present "$term"; then
 +    exec setsid "$term" -e "$1" "${@:2}"
@@ -2002,14 +2090,42 @@ index b16c98356..195a0e779 100755
      -- /usr/bin/omarchy-shell -q omarchy.indicators refresh >/dev/null 2>&1 || true
  }
 diff --git a/bin/omarchy-system b/bin/omarchy-system
-index 3c24cf44f..271312b79 100755
+index 3c24cf44f..93fd0eff4 100755
 --- a/bin/omarchy-system
 +++ b/bin/omarchy-system
-@@ -18,7 +18,17 @@ fi
+@@ -1,11 +1,15 @@
+ #!/bin/bash
+ 
+-# omarchy:summary=Log out, reboot, reboot to the BIOS, or shut down after closing applications
+-# omarchy:args=<logout|reboot|firmware|shutdown>
+-# omarchy:examples=omarchy system logout | omarchy system reboot | omarchy system firmware | omarchy system shutdown
+-# omarchy:aliases=omarchy logout | omarchy reboot | omarchy shutdown
++# omarchy:summary=Suspend, hibernate, log out, reboot, reboot to the BIOS, or shut down
++# omarchy:subcommand=suspend — Suspend the machine to RAM
++# omarchy:subcommand=hibernate — Hibernate the machine to disk
++# omarchy:subcommand=logout — Log out after closing applications
++# omarchy:subcommand=reboot — Reboot after closing applications
++# omarchy:subcommand=firmware — Reboot into UEFI firmware setup after closing applications
++# omarchy:subcommand=shutdown — Shut down after closing applications
++# omarchy:aliases=omarchy suspend | omarchy hibernate | omarchy logout | omarchy reboot | omarchy shutdown
+ 
+-usage="Usage: omarchy-system <logout|reboot|firmware|shutdown>"
++usage="Usage: omarchy-system <suspend|hibernate|logout|reboot|firmware|shutdown>"
+ for arg in "$@"; do
+   case $arg in
+     -h | --help) echo "$usage"; exit 0 ;;
+@@ -18,7 +22,24 @@ fi
  
  action=${1:-}
  case $action in
 -  logout) command=(uwsm stop) ;;
++  suspend | hibernate)
++    if (( $# != 1 )); then
++      echo "$usage" >&2
++      exit 2
++    fi
++    exec systemctl "$action"
++    ;;
 +  logout)
 +    # niri has no uwsm, so `uwsm stop` would fail after every window was already
 +    # gone. Ask the compositor to quit instead, the way a niri session logs out;
@@ -2024,7 +2140,66 @@ index 3c24cf44f..271312b79 100755
    reboot) command=(systemctl reboot --no-wall) ;;
    firmware) command=(systemctl reboot --firmware-setup --no-wall) ;;
    shutdown) command=(systemctl poweroff --no-wall) ;;
-@@ -111,7 +121,8 @@ elif [[ ${2:-} == "--execute" ]]; then
+@@ -71,23 +92,50 @@ exit_session() {
+     fi
+   fi
+ 
+-  # Only show the OSD once the exit has taken 2 seconds, so a quick one doesn't flash it.
+-  { sleep 2; omarchy-osd -i "${action/firmware/reboot}" -m "$(exit_message)" -d 0; } &
+-  local osd_pid=$!
+-
++  local cover_shown=0 cover_pid="" cover_ms="" osd_pid=""
+   if [[ $action != "logout" ]]; then
+     omarchy-state clear re*-required
++    cover_ms=$(omarchy-shell shell showShutdownCover 2>/dev/null || true)
++    if [[ $cover_ms =~ ^[0-9]+$ ]]; then
++      cover_shown=1
++      if (( cover_ms > 0 )); then
++        local wait_ms=$(( cover_ms + 100 )) wait_sec
++        printf -v wait_sec '%d.%03d' $(( wait_ms / 1000 )) $(( wait_ms % 1000 ))
++        sleep "$wait_sec" &
++        cover_pid=$!
++      fi
++    fi
++  fi
++
++  # Only show the OSD when no shutdown cover is up (otherwise it stacks over the
++  # logo), and only once the exit has taken 2 seconds so a quick one doesn't flash it.
++  if (( !cover_shown )); then
++    { sleep 2; omarchy-osd -i "${action/firmware/reboot}" -m "$(exit_message)" -d 0; } &
++    osd_pid=$!
+   fi
+ 
+-  # Proceed as soon as apps exit, with a bound for unresponsive windows.
++  # Proceed as soon as apps exit, with a bound for unresponsive windows. The
++  # hidden browser outlives its windows, so it is stopped alongside them.
++  systemctl --user stop --no-block omarchy-browser-prewarm.service 2>/dev/null
+   timeout 2s omarchy-hyprland-window-close-all --wait
++  if [[ -n $cover_pid ]]; then
++    wait "$cover_pid"
++  fi
++
+   if "${command[@]}"; then
+     # The unit kills the delayed OSD when this script exits, so stay until the session goes down.
+-    wait "$osd_pid"
++    if [[ -n $osd_pid ]]; then
++      wait "$osd_pid"
++    fi
+   else
+     local status=$?
+-    kill "$osd_pid" 2>/dev/null
+-    omarchy-shell -q osd close
++    if [[ -n $osd_pid ]]; then
++      kill "$osd_pid" 2>/dev/null
++      omarchy-shell -q osd close
++    fi
++    if (( cover_shown )); then
++      omarchy-shell -q shell hideShutdownCover
++    fi
+     return "$status"
+   fi
+ }
+@@ -111,7 +159,8 @@ elif [[ ${2:-} == "--execute" ]]; then
  elif [[ -z ${2:-} ]]; then
    # Survive closing the terminal that requested the session exit.
    systemd-run --user --collect --quiet --property=Type=exec --property=RuntimeMaxSec=30s \
