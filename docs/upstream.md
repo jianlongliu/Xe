@@ -950,3 +950,11 @@ bar 仍无法用 region 抗锯齿：niri 的 `ext_background_effect` 遮罩在�
 **验证**：两个脚本 `bash -n` 通过、无冲突标记；`omarchy-default-agent --installed antex` 返回 0，`ante` 返回 1，`commandcode` 已按未知 agent 退出；两个文件里不再有 `commandcode` 字样。补丁 64 文件 / 217 hunk / 5881 行、md5 `6fcd62e8ece54ff3c971a1d9235b9606`；运行树 reverse-check 与干净 `2ebf5971a` forward-check 双过。
 
 **边界**：面板/README/图标/`omarchy-agent-usage-commandcode` 仍留到 Agents 面板批次一起删，避免半删后面板引用悬空。
+
+### 8.37 update / theme-set 换上游（2026-12-11）
+
+**范围**：`bin/omarchy-update` 与 `bin/omarchy-theme-set` 以 `dfd243718` 为底三方合入。`omarchy-update` 保留本机 `~/bin/omarchy-update` 委派块（`OMARCHY_UPDATE_NO_DELEGATE=1` 防递归），其余取上游；`omarchy-theme-set` 保留 niri 下跳过 3 秒快照、改用 durable current-background 的修补，其余取上游。
+
+**验证**：两个脚本 `bash -n` 通过；三方合并无冲突；本地委派块与三处 niri 背景修补都在。补丁 64 文件 / 229 hunk / 6186 行、md5 `1611a6cd8427296854c0324cafabc4da`；运行树 reverse-check 与干净 `2ebf5971a` forward-check 双过。
+
+**边界**：未跑 `update-*` / `theme-set-*` 交互测试；等 vendored 源码同步后按测试清单跑。`omarchy-menu.jsonc` 仍未动。

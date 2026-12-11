@@ -2504,10 +2504,29 @@ index e005702bf..a311883ec 100755
  if [[ ${1:-} == "--print-rows" ]]; then
    print_rows=true
 diff --git a/bin/omarchy-theme-set b/bin/omarchy-theme-set
-index 02c4e00c0..21f4e4047 100755
+index 02c4e00c0..e2d3e78c0 100755
 --- a/bin/omarchy-theme-set
 +++ b/bin/omarchy-theme-set
-@@ -141,6 +141,13 @@ background_transition_uses_snapshots() {
+@@ -2,6 +2,7 @@
+ 
+ # omarchy:summary=Apply an Omarchy theme
+ # omarchy:args=<theme-name>
++# omarchy:complete=omarchy-theme-list --folders
+ # omarchy:examples=omarchy theme list | omarchy theme set "Tokyo Night"
+ 
+ if [[ -z $1 ]]; then
+@@ -24,8 +25,8 @@ OMARCHY_THEMES_PATH="$OMARCHY_PATH/themes"
+ OMARCHY_PACKAGED_THEMES_PATH="${OMARCHY_PACKAGED_THEMES_PATH:-/usr/share/omarchy/themes}"
+ 
+ # What a theme installed from a git repo may not ship, because these run code.
+-# Hyprland requires a theme's hyprland.lua and gum_env.lua at login and Neovim
+-# loads its neovim.lua at startup, so no .lua from such a theme is staged at all.
++# Hyprland requires a theme's hyprland.lua at login and Neovim loads its
++# neovim.lua at startup, so no .lua from such a theme is staged at all.
+ # Each terminal config names the program the terminal launches, and vscode.json
+ # names an extension omarchy-theme-set-vscode installs, a VS Code extension being
+ # arbitrary JavaScript. Everything else a theme ships is colour and is kept.
+@@ -141,6 +142,13 @@ background_transition_uses_snapshots() {
    local next_background="$1"
    local current_background
  
@@ -2521,7 +2540,7 @@ index 02c4e00c0..21f4e4047 100755
    current_background=$(readlink -f "$CURRENT_BACKGROUND_LINK" 2>/dev/null || true)
    ! is_video_path "$current_background" && ! is_video_path "$next_background"
  }
-@@ -254,6 +261,13 @@ set_theme_background() {
+@@ -254,6 +262,13 @@ set_theme_background() {
      fi
    fi
  
@@ -2535,7 +2554,7 @@ index 02c4e00c0..21f4e4047 100755
    if [[ -f $OLD_BACKGROUND_SNAPSHOT && -f $new_background_snapshot ]]; then
      shell_ipc background themeTransition "$OLD_BACKGROUND_SNAPSHOT" "$new_background_snapshot" "$new_background" "$colors_payload" "$shell_payload" || \
        shell_ipc shell applyTheme "$colors_payload" "$shell_payload" || true
-@@ -263,7 +277,7 @@ set_theme_background() {
+@@ -263,7 +278,7 @@ set_theme_background() {
        shell_ipc shell applyTheme "$colors_payload" "$shell_payload" || true
      (sleep 3; rm -f "$new_background_snapshot") </dev/null >/dev/null 2>&1 9>&- &
    else
@@ -2544,7 +2563,16 @@ index 02c4e00c0..21f4e4047 100755
        shell_ipc shell applyTheme "$colors_payload" "$shell_payload" || true
      if [[ -f $OLD_BACKGROUND_SNAPSHOT ]]; then
        (sleep 3; rm -f "$OLD_BACKGROUND_SNAPSHOT") </dev/null >/dev/null 2>&1 9>&- &
-@@ -464,7 +478,16 @@ if [[ $THEME_HEADLESS != "1" && $OMARCHY_THEME_SKIP_BACKGROUND != "1" ]]; then
+@@ -313,7 +328,7 @@ stage_installed_colors_from_alacritty() {
+ }
+ 
+ # Copies a directory without ever following a symlink: in an installed theme one
+-# points wherever the theme author chose, which is how an unlock.png becomes a
++# points wherever the theme author chose, which is how a preview.png becomes a
+ # copy of any file the session can read.
+ stage_installed_dir() {
+   local source="$1"
+@@ -464,9 +479,18 @@ if [[ $THEME_HEADLESS != "1" && $OMARCHY_THEME_SKIP_BACKGROUND != "1" ]]; then
    if choose_staged_theme_background; then
      # Reselecting the current theme cycles its background, which plays that
      # background's intro like any other background change.
@@ -2560,13 +2588,51 @@ index 02c4e00c0..21f4e4047 100755
 +    if [[ ${XDG_CURRENT_DESKTOP:-} != niri ]] &&
 +      [[ $PREVIOUS_THEME_NAME != "$THEME_NAME" || $(readlink "$CURRENT_BACKGROUND_LINK") != "$CHOSEN_THEME_BACKGROUND" ]] &&
        [[ ! -f $HOME/.local/state/omarchy/toggles/background-intros-off ]] &&
-       [[ $(hyprctl -j getoption animations:enabled 2>/dev/null | jq -r '.bool') == "true" ]]; then
+-      [[ $(hyprctl -j getoption animations:enabled 2>/dev/null | jq -r '.bool') == "true" ]]; then
++      [[ $(hyprctl -j getoption animations:enabled 2>/dev/null | jq -r '.bool' 2>/dev/null) == "true" ]]; then
        THEME_BACKGROUND_INTRO=$(omarchy-theme-bg-boot-intro --resolve-only "$STAGED_THEME_BACKGROUND")
+     fi
+     # An intro still playing hides the shell's background, so an ordinary
+@@ -546,7 +570,7 @@ fi
+ flock -u 9
+ 
+ # What the user is looking at: the terminals and the programs drawn inside
+-# them, Omarchy's app icons in the dock, plus the window borders when no intro
++# them, Omarchy's app icons in the dock, Tiny's background, plus the window borders when no intro
+ # is playing. These run as soon as the theme is in place, alongside the
+ # wallpaper and bar transition, so the dock's icons fade with the palette.
+ visible_theme_commands=(
+@@ -558,11 +582,12 @@ visible_theme_commands=(
+   omarchy-restart-opencode
+   omarchy-restart-helix
+   omarchy-theme-set-hunk
++  omarchy-theme-set-tiny
+ )
+ 
+ # Configs other apps read on their next refresh or launch: GTK, the browser
+-# policy, editors, agents and the keyboard backlight. Nothing on screen waits
+-# for these.
++# policy, the boot splash and login screen, editors, agents and the keyboard
++# backlight. Nothing on screen waits for these.
+ other_theme_commands=(
+   omarchy-theme-set-gnome
+   omarchy-theme-set-qt
+@@ -572,8 +597,10 @@ other_theme_commands=(
+   omarchy-theme-set-t3code
+   omarchy-theme-set-herdr-app
+   omarchy-theme-set-browser
++  omarchy-theme-set-splash
+   omarchy-theme-set-vscode
+   omarchy-theme-set-obsidian
++  omarchy-theme-set-retroarch
+   omarchy-theme-set-keyboard
+   omarchy-theme-set-fcitx5
+ )
 diff --git a/bin/omarchy-update b/bin/omarchy-update
-index 69a9d3467..252ea94f3 100755
+index 69a9d3467..b909a323f 100755
 --- a/bin/omarchy-update
 +++ b/bin/omarchy-update
-@@ -6,6 +6,20 @@
+@@ -6,18 +6,114 @@
  # omarchy:examples=omarchy update | omarchy update -y
  # omarchy:requires-sudo=true
  
@@ -2587,6 +2653,245 @@ index 69a9d3467..252ea94f3 100755
  set -e
  
  update_stay_awake_stopped=0
+ sudo_keepalive_pid=""
++sudo_keepalive_dir=""
++wkd_sync_timer=archlinux-keyring-wkd-sync.timer
++wkd_sync_service=archlinux-keyring-wkd-sync.service
++wkd_sync_timer_paused=0
++
++# archlinux-keyring-wkd-sync runs gpg --locate-external-keys against
++# /etc/pacman.d/gnupg in a loop. GnuPG replaces pubring.gpg by renaming it to
++# pubring.gpg~ before moving the new file into place; a concurrent pacman or
++# pacman-key startup during that gap creates a stray pubring.kbx that shadows
++# pubring.gpg and drops the local master key. Pause the timer around package
++# operations and let any in-flight oneshot run finish (never kill gpg mid-write).
++pause_keyring_wkd_sync() {
++  [[ -d /run/systemd/system && ! -L /run/systemd/system ]] || return 0
++
++  if systemctl is-active --quiet "$wkd_sync_timer" 2>/dev/null; then
++    wkd_sync_timer_paused=1
++    sudo systemctl stop "$wkd_sync_timer"
++  fi
++
++  local show_out key val state sub_state job waited=0 announced=0
++  while :; do
++    show_out=$(systemctl show --property=ActiveState,SubState,Job "$wkd_sync_service")
++    state=""
++    sub_state=""
++    job=""
++    while IFS='=' read -r key val; do
++      case "$key" in
++        ActiveState) state=$val ;;
++        SubState) sub_state=$val ;;
++        Job) job=$val ;;
++      esac
++    done <<<"$show_out"
++
++    # Restart=on-failure holds the unit in auto-restart for 5 minutes with no
++    # gpg process running; stop it so it cannot fire mid-update.
++    if [[ $sub_state == "auto-restart" ]]; then
++      sudo systemctl stop "$wkd_sync_service"
++      break
++    fi
++
++    if [[ -z $job && $state != "activating" && $state != "active" && $state != "deactivating" ]]; then
++      break
++    fi
++
++    if (( announced == 0 )); then
++      printf '%s\n' "$(omarchy-i18n update.waitingKeyringSync "$wkd_sync_service")" >&2
++      announced=1
++    fi
++
++    if (( waited >= 180 )); then
++      printf '%s\n' "$(omarchy-i18n update.keyringSyncTimeout "$wkd_sync_service")" >&2
++      return 1
++    fi
++
++    sleep 1
++    waited=$((waited + 1))
++  done
++}
++
++resume_keyring_wkd_sync() {
++  (( wkd_sync_timer_paused )) || return 0
++  sudo -n true 2>/dev/null || return 0
++  if sudo -n systemctl start "$wkd_sync_timer"; then
++    wkd_sync_timer_paused=0
++  fi
++}
++
++notify_authorization_lost() {
++  echo -e "\e[33m\n$(omarchy-i18n update.authExpired)\e[0m" >&2
++  omarchy-notification-send -u critical --sticky --transient \
++    "$(omarchy-i18n update.authExpiredTitle)" \
++    "$(omarchy-i18n update.authExpiredBody)" \
++    >/dev/null 2>&1 || true
++}
+ 
+ # Ask for the password once, then keep sudo's timestamp fresh so long package
+ # downloads, migrations, hooks, and mise never outlast it and prompt again.
+ # Authorize by running a command rather than sudo -v: under the default
+ # verifypw=all, -v prompts even when passwordless sudo is enabled.
+ authorize_update() {
++  if [[ -n $sudo_keepalive_pid ]]; then
++    kill "$sudo_keepalive_pid" 2>/dev/null || true
++    wait "$sudo_keepalive_pid" 2>/dev/null || true
++    sudo_keepalive_pid=""
++  fi
+   sudo true || return 1
++  end_update_authorization
+ 
++  sudo_keepalive_dir=$(mktemp -d) || return 1
++  local lost_file="$sudo_keepalive_dir/lost"
+   local update_pid=$$
+   (
+     [[ -z ${OMARCHY_UPDATE_LOCK_FD:-} ]] || exec {OMARCHY_UPDATE_LOCK_FD}>&-
+@@ -29,23 +125,50 @@ authorize_update() {
+       sleep_pid=$!
+       wait "$sleep_pid"
+       kill -0 "$update_pid" 2>/dev/null || exit 0
+-      sudo -n true 2>/dev/null || exit 0
++      if ! sudo -n true 2>/dev/null; then
++        kill -0 "$update_pid" 2>/dev/null || exit 0
++        : >"$lost_file" 2>/dev/null || true
++        notify_authorization_lost
++        exit 1
++      fi
+     done
+   ) &
+   sudo_keepalive_pid=$!
+ }
+ 
++# Re-authenticate at a safe step boundary if the keepalive lost sudo (for
++# example after an NTP clock step or revoked passwordless grant invalidated
++# sudo's timestamp) or if the cached credential already expired before the next
++# keepalive tick.
++ensure_update_authorization() {
++  if [[ -n $sudo_keepalive_dir && -e $sudo_keepalive_dir/lost ]]; then
++    authorize_update
++  elif ! sudo -n true 2>/dev/null; then
++    [[ -z $sudo_keepalive_dir ]] || : >"$sudo_keepalive_dir/lost" 2>/dev/null || true
++    notify_authorization_lost
++    authorize_update
++  fi
++}
++
+ end_update_authorization() {
+   if [[ -n $sudo_keepalive_pid ]]; then
+     kill "$sudo_keepalive_pid" 2>/dev/null || true
+     wait "$sudo_keepalive_pid" 2>/dev/null || true
+     sudo_keepalive_pid=""
+   fi
++  if [[ -n $sudo_keepalive_dir ]]; then
++    if [[ -e $sudo_keepalive_dir/lost ]]; then
++      omarchy-notification-dismiss "$(omarchy-i18n update.authExpiredTitle)" >/dev/null 2>&1 || true
++    fi
++    rm -rf "$sudo_keepalive_dir"
++    sudo_keepalive_dir=""
++  fi
+ }
+ 
+ cleanup_update() {
+   local status=$?
+   trap - EXIT HUP INT TERM
++  resume_keyring_wkd_sync
+   end_update_authorization
+   if (( update_stay_awake_stopped == 0 )); then
+     omarchy-update-stay-awake stop || status=1
+@@ -77,6 +200,9 @@ trap 'exit 129' HUP
+ trap 'exit 130' INT
+ trap 'exit 143' TERM
+ 
++# Where this update's own output starts, past anything a channel switch logged first.
++update_log_start=$(stat -c %s /tmp/omarchy-update.log 2>/dev/null || echo 0)
++
+ omarchy-update-requires-free-space
+ 
+ # -y skips the start confirmation and, unless the caller set
+@@ -102,21 +228,29 @@ if [[ ${1:-} == "-y" ]] || omarchy-update-confirm; then
+ 
+   # Preserve the established development-checkout update ordering.
+   omarchy-update-dev
++  omarchy-update-legacy-mac-check
++  ensure_update_authorization
++  pause_keyring_wkd_sync
+   omarchy-update-keyring
+ 
+   # Migrations ship with the packages installed here and are written against
+   # them, so everything below waits on this finishing. An upgrade that stopped
+   # takes the update with it rather than migrating against what is still on disk.
++  ensure_update_authorization
+   omarchy-update-system-pkgs
++  ensure_update_authorization
++  omarchy-update-apple-graphics
+ 
+   # Migrations call the shell over IPC, so give them one running current code.
++  ensure_update_authorization
+   if omarchy-migrate --pending >/dev/null; then
+     omarchy-restart-shell || true
+   fi
+   omarchy-migrate
++  ensure_update_authorization
+   omarchy-update-orphan-pkgs -y
+ 
+-  omarchy-update-analyze-logs
++  omarchy-update-analyze-logs "$update_log_start"
+ 
+   # The dev checkout was fast-forwarded and the full upgrade went through, so
+   # there is no Omarchy update left to show. Rechecking would download every
+@@ -126,6 +260,7 @@ if [[ ${1:-} == "-y" ]] || omarchy-update-confirm; then
+ 
+   # Service restart helpers can need sudo. The reboot-only phase below
+   # performs no privileged work.
++  ensure_update_authorization
+   omarchy-update-restart --services-only
+ 
+   omarchy-hook post-update
+@@ -135,14 +270,30 @@ if [[ ${1:-} == "-y" ]] || omarchy-update-confirm; then
+   omarchy-update-mise || mise_updated=0
+ 
+   # AUR packages build against the upgraded system, so they go after it, and
+-  # share the update's one authorization like every step before them.
+-  omarchy-update-aur-pkgs
++  # share the update's one authorization like every step before them. One
++  # failure to authorize or update them must not skip boot verification.
++  aur_updated=1
++  if pacman -Qem >/dev/null; then
++    if ensure_update_authorization; then
++      omarchy-update-aur-pkgs || aur_updated=0
++    else
++      aur_updated=0
++    fi
++  fi
++
++  # A hidden browser would otherwise run the version it started with until logout.
++  # Optional too: a browser slow to close must not skip boot verification.
++  omarchy-restart-browser --quiet || true
+ 
+   # The last sudo-capable step: the boot files every package step left, AUR
+   # packages' initramfs rebuilds included, must be shown to boot the updated
+   # system. Until it passes, the update neither finishes nor offers a reboot.
++  if [[ -n $(omarchy-lifecycle-dispatch --resolve update-verify 2>/dev/null || true) ]]; then
++    ensure_update_authorization
++  fi
+   boot_verified=1
+   omarchy-update-boot || boot_verified=0
++  resume_keyring_wkd_sync
+   end_update_authorization
+ 
+   # The sleep inhibitor covers AUR builds, hooks and mise as well. Release it
+@@ -156,6 +307,10 @@ if [[ ${1:-} == "-y" ]] || omarchy-update-confirm; then
+     echo -e "\e[33m\n$(omarchy-i18n update.miseFailed "'omarchy update mise'")\e[0m" >&2
+   fi
+ 
++  if (( aur_updated == 0 )); then
++    echo -e "\e[33m\n$(omarchy-i18n update.aurFailed "'omarchy update aur pkgs'")\e[0m" >&2
++  fi
++
+   if (( boot_verified )); then
+     "$OMARCHY_PATH/bin/omarchy-update-restart" --reboot-only
+   else
 diff --git a/bin/omarchy-upgrade-to-quattro b/bin/omarchy-upgrade-to-quattro
 index 794320429..8142a9d66 100755
 --- a/bin/omarchy-upgrade-to-quattro
