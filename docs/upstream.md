@@ -958,3 +958,13 @@ bar 仍无法用 region 抗锯齿：niri 的 `ext_background_effect` 遮罩在�
 **验证**：两个脚本 `bash -n` 通过；三方合并无冲突；本地委派块与三处 niri 背景修补都在。补丁 64 文件 / 229 hunk / 6186 行、md5 `1611a6cd8427296854c0324cafabc4da`；运行树 reverse-check 与干净 `2ebf5971a` forward-check 双过。
 
 **边界**：未跑 `update-*` / `theme-set-*` 交互测试；等 vendored 源码同步后按测试清单跑。`omarchy-menu.jsonc` 仍未动。
+
+### 8.38 Shell/QML 换上游、menu 定义暂缓（2026-12-11）
+
+**范围**：运行树 `shell/` 全量换 `dfd243718`，并补 `default/splash/` 启动画面资产，再叠本地移植层。六个冲突文件（OverlayWindow、Agents Panel、Tray、ImagePicker、Notifications Service、Power Panel）人工解决；Power Panel 直接取上游（本地 CHARGE LIMIT/TLP 退役），Agents Panel 保留 Default agent 选择器、移除 commandcode，Tray 保留 `safeTraySource`，Notifications 保留 niri fullscreen/blur，ImagePicker 保留 shim 调用，OverlayWindow 保留 Niri focused monitor。自动合入的 `Bar.qml`/`shell.qml` 保留浮空 bar、玻璃边缘与 boot reveal 死代码；`BarIconButton` 只留 `contentOffsetY`；`ActiveWindow` 取上游；`KeyboardLayout` 保留 niri env/CJK 并带 `--` 修复。`Niri.qml` 与 `blurwallpaper/` 仍按原流程单独拷贝，不进 patch。
+
+**附带修复**：`AppGrid.qml` 补 `import Quickshell`（否则 `Region` 不认）；`monitor/Model.js` 的 `compact` 改为仅显式 `false` 才展开全分辨率（上游 6K 测试）；Agents `keyRows` 用 `root.indexShown`。新增上游 18 个安全/TPM/Voice 脚本；移除 commandcode 脚本、图标、manifest/README/Panel 分支与 `shell.json` provider 条目；`default/i18n/{en,zh-CN,zh-TW}/shell.json` 取上游。
+
+**验证**：`omarchy-restart-shell` 后 `omarchy-shell shell ping` = ok；全屏截图确认 bar、Agents、Power、Display 面板正常；定向 shell 测试通过：agents-panel、bar、menu、monitor、power、dock、image-picker、tray、clipboard、battery、default-agent、launch-tui、system-power。已知测试夹具限制：notifications/overlay 的 Node 夹具未定义 `Niri`，keyboard-layout 用真实 `hyprctl` 垫片时状态码不符；均非运行时错误。补丁 210 文件 / 873 hunk / 27255 行、md5 `b33b730a6b68bbb45894e737a0f6d3d4`；运行树 reverse-check 与干净 `2ebf5971a` forward-check 双过。
+
+**边界**：`default/omarchy/omarchy-menu.jsonc` 与菜单 i18n 仍未动；全量 vendored 源码同步未做，所以当前 patch 含 dfd shell 的完整差分，后续 FF 到 dfd 时应重导并缩回本地差分量。
