@@ -324,6 +324,7 @@ niri 没有运行时 IPC 能改这些，所以三层都要接：
 
 > 已知限制：Hyprland 的 `clients` schema 字段（如 `address`、`class`）按 niri 数据映射，
 > 若某脚本依赖 Hyprland 独有的字段值可能拿到空/占位，但不至于崩溃。
+> `clients` / `activewindow` 的 `at`、`size` 向零取整：niri 在分数缩放下会给出浮点坐标，而 Hyprland schema 与 `slurp` 的 box 解析（`%d`）只接受整数。
 
 ---
 

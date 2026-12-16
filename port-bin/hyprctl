@@ -273,11 +273,15 @@ def _window_to_client(w):
     tile = layout.get("tile_size") or [0, 0]
     # Hyprland address is a hex string; niri ids are ints. Keep them in sync.
     address = "0x%x" % w.get("id", 0)
+    # niri reports positions as floats at fractional scales, while Hyprland
+    # clients use integers and slurp's stdin box parser only accepts %d.
+    raw_at = layout.get("tile_pos_in_workspace_view") or layout.get("pos_in_scrolling_layout") or [0, 0]
+    at = [int(raw_at[0]), int(raw_at[1])] if isinstance(raw_at, (list, tuple)) and len(raw_at) >= 2 else [0, 0]
     return {
         "address": address,
         "mapped": True,
         "hidden": False,
-        "at": layout.get("tile_pos_in_workspace_view") or layout.get("pos_in_scrolling_layout") or [0, 0],
+        "at": at,
         "size": [int(tile[0]), int(tile[1])] if tile else [0, 0],
         "workspace": {"id": w.get("workspace_id", 0)},
         "floating": bool(w.get("is_floating", False)),

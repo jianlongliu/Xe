@@ -283,6 +283,9 @@ fn window_to_client(window: &Value) -> Value {
         .and_then(Value::as_array);
     // Python's `or` chain treats null/empty as absent; mirror that, or a null
     // `tile_pos_in_workspace_view` leaks through as JSON null.
+    // niri reports positions as floats at fractional scales, while Hyprland
+    // clients use integers and slurp's stdin box parser only accepts `%d`.
+    // Truncate like `size` below.
     let at = layout
         .and_then(|v| {
             v.get("tile_pos_in_workspace_view")
@@ -292,7 +295,13 @@ fn window_to_client(window: &Value) -> Value {
                         .filter(|value| !is_empty_position(value))
                 })
         })
-        .cloned()
+        .and_then(Value::as_array)
+        .map(|values| {
+            json!([
+                values.first().and_then(Value::as_f64).unwrap_or(0.0) as i64,
+                values.get(1).and_then(Value::as_f64).unwrap_or(0.0) as i64
+            ])
+        })
         .unwrap_or_else(|| json!([0, 0]));
     let size = tile
         .map(|values| {

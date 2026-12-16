@@ -88,6 +88,17 @@ outputs)
   exit 0
   ;;
 workspaces | focused-output) [[ $json == 1 ]] && echo '{}' || exit 1 ;;
+windows)
+  [[ $json == 1 ]] || exit 1
+  cat <<'JSON'
+[{"id":163,"title":"Tiled","app_id":"firefox","pid":100,"workspace_id":38,"is_floating":false,"layout":{"tile_size":[1584.0,936.0],"pos_in_scrolling_layout":[1,1],"tile_pos_in_workspace_view":null}},
+ {"id":210,"title":"PiP","app_id":"firefox","pid":101,"workspace_id":38,"is_floating":true,"layout":{"tile_size":[735.0,415.0],"pos_in_scrolling_layout":null,"tile_pos_in_workspace_view":[740.0,166.875]}}]
+JSON
+  ;;
+focused-window)
+  [[ $json == 1 ]] || exit 1
+  echo '{"id":210,"title":"PiP","app_id":"firefox","pid":101,"workspace_id":38,"is_floating":true,"layout":{"tile_size":[735.0,415.0],"pos_in_scrolling_layout":null,"tile_pos_in_workspace_view":[740.0,166.875]}}'
+  ;;
 keyboard-layouts) echo '{"names":["English (US)","German"],"current_idx":0}' ;;
 output)
   # `niri msg output <name> <key> <value>` -- one key per call (see the shim).
@@ -328,6 +339,15 @@ check "activeworkspace reports dwindle, not tile" \
   "$(hyprctl activeworkspace -j | jq -r '.tiledLayout')" dwindle
 check "and it answers with JSON, never a bare dictionary" \
   "$(hyprctl activeworkspace -j | jq -r 'type')" object
+
+echo
+echo "== clients: fractional niri geometry is truncated for Hyprland's integer schema"
+check "fractional niri position becomes an integer at" \
+  "$(hyprctl -j clients | jq -c '.[] | select(.title == "PiP") | .at')" '[740,166]'
+check "no float leaks into client at/size" \
+  "$(hyprctl -j clients | jq -r '[.[] | (.at + .size)[] | select(. != floor)] | length')" 0
+check "activewindow uses the same integer geometry" \
+  "$(hyprctl activewindow -j | jq -c '.at')" '[740,166]'
 
 echo
 echo "== availableModes: Hyprland's string spelling, not niri's objects"
