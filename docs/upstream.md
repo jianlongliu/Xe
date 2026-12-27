@@ -1,6 +1,6 @@
 # 上游跟进 — Omarchy on niri 卷（upstream）
 
-> **2026-12-11 当前状态**：运行树已通过 `sync/dfd-lowrisk` 部分同步到上游 `quattro` tip `dfd243718`（shell、menu、安全/电池脚本与 agent CLI；vendored 源码快照仍为 `2ebf5971a`，全量 FF 未做）。`niri.patch` 为 210 文件 / 919 hunk / 28160 行、md5 `63f410f39cd681db9b7fded0b5539a5c`；运行树 `--reverse --check` 与干净 `2ebf5971a` 上 `git apply --check` 双过。`omarchy-menu.jsonc` 已合入并在用户 `shell.json` 启用。Migration 分流已清零：4.6 留下的 8 条于 2026-12-11 全部标为 abandoned（输入法自定义、浏览器策略可选、6 条缺 `omarchy-settings`），`omarchy-migrate --pending` 为空，见 §8.40。本卷下方保留各阶段历史快照，不应把旧记录当作当前验收结果。
+> **2026-12-25 当前状态**：运行树在 `dfd243718` 基础上按 §8.42 同步到上游钉点 `832a10b`（12-22）的 P1–P4 批次（通知/电池/OSD/面板贴边/音频端口/systemd 启动器；vendored 源码快照仍为 `2ebf5971a`，全量 FF 未做）。`niri.patch` 为 304 文件 / 1113 hunk / 31966 行、md5 `27032d31895ab865136b9a544e0e1aa5`；运行树 `--reverse --check` 与干净 `2ebf5971a` 上 `git apply --check` 双过。Migration 分流已清零：4.6 留下的 8 条于 2026-12-11 全部标为 abandoned（输入法自定义、浏览器策略可选、6 条缺 `omarchy-settings`），`omarchy-migrate --pending` 为空，见 §8.40。本卷下方保留各阶段历史快照，不应把旧记录当作当前验收结果。
 
 > 文档只有一份：本文件（`docs/upstream.md`）。
 > 本卷 2026-09-20 从 `docs/omarchy-on-niri-port.md` 抽出（模块化拆分），**编号一律沿用原号** ——
@@ -996,3 +996,28 @@ bar 仍无法用 region 抗锯齿：niri 的 `ext_background_effect` 遮罩在�
 **验证**：`port-bin/tests/test-uwsm-app-shim.sh` 14/14；`omarchy-launch-tui nvim --version` 与 `omarchy-launch-floating-terminal-with-presentation 'echo hi'` 均 rc=0。补丁 211 文件 / 925 hunk / 28340 行、md5 `c7de9c82a46b41d42c983bf00977546e`；运行树 reverse-check 与干净 `2ebf5971a` forward-check 双过。
 
 **边界**：没有重跑完整菜单点击；已实测两条 launcher 路径。
+
+### 8.42 上游批次同步 P1–P4（`dfd243718` → `832a10b`，2026-12-25）
+
+**范围**：以开工时 `quattro` 钉点 `832a10b`（2026-12-22）为目标（作业期间上游已前进到 `777a1eeee7`，未追）。运行树叠加 P1–P4 并重导 `niri.patch`。vendored 源码快照仍为 `2ebf5971a`。备份在 `~/.local/state/backups/omarchy-pre-sync-20261225-120637/`（含 `niri.patch`、`config-omarchy.tgz`、`bin.tgz`、`runtime-tree.diff`、`uwsm-app.retired`）。
+
+**P1 低风险脚本**：`8c6df3a`（并补入上游中间提交的 `omarchy_shell_pids` helper）；`c0f72f5`；CLI 硬化 `1bc13ea`、`cc30f34`、`e82480c`、`7701b5b`、`e90ced9`、`662e6f5`、`f4a1549`、`cfd88bb`、`3138a5b`、`a0ee7e9`、`43339cd`、`2d733b4`；主题脚本 `120ba58`、`bc71329`、`8c31a0d`、`61211e2`、`641bb1b`。
+
+**P2 通知/电池/OSD/菜单/AppGrid/close-all**：`5e4b286`、`6fbd698`、`bcbb90c`（i18n 只补 en/zh-CN/zh-TW）；`e3ca95d`、`e5252f5`、`348a4c4`（只取 `bin/omarchy-battery-status`，未取 sleep-stats）；`be4bf56`（`Osd.qml` 手工合入）；`2f85122`、`0f51a87`、`6662cd4`、`622bf39`；`06985b6`（`KeyboardPanel.qml` 与 `barEdgeMargin` 手工合并，其余 4 文件直接应用）。
+
+**P3 音频端口**：`fc1dfd30d2`、`d7002288fd`、`b1f701195d`、`7ee190c906` 的结果并入：`PulseAudio.qml`（新）、`AudioNodesModel.js`、`audio/Model.js`、`audio/Panel.qml`、`OsdModel.js`、`Osd.qml`、`qmldir`、`bin/omarchy-osd`、`bin/omarchy-audio-output-volume`（保留本地 `volume_percent` 实现，仅补 `--audio-sink`）。
+
+**P4 原生 systemd 启动器（`2af05b7`）**：新增 `bin/omarchy-launch-app` 与 `etc/systemd/user/app-graphical.slice`（并复制到 `~/.config/systemd/user/`）；运行树所有 `uwsm-app` 调用点换为 `omarchy-launch-app`（`launch-editor` / `launch-tui` / `launch-floating-terminal-with-presentation` / `AppLibrary.qml` 保留或按上游重写 niri 回退；`toggle-nightlight`、heroic、1password 手工替换）；不取 `omarchy-system-session`、`omarchy-hyprland.service` 等 Hyprland 会话件与 systemd drop-in。`~/bin/uwsm-app` 移到备份目录 `uwsm-app.retired`，仓库 `port-bin/uwsm-app`、`port-bin/tests/test-uwsm-app-shim.sh` 已删除（2026-12-25）。
+
+**补丁**：`niri.patch` 304 文件 / 1113 hunk / 31966 行、md5 `27032d31895ab865136b9a544e0e1aa5`；路径表扩到包含本轮新增/修改的文件（含 `bin/omarchy-launch-app`、`etc/systemd/user/app-graphical.slice`、`shell/Commons/PulseAudio.qml`）；运行树 reverse-check 与干净 `2ebf5971a` forward-check 双过。
+
+**验证（已实测）**：
+- `test/cli` 仍停在既有 `themes/tokyo-night/colors.toml` 缺失处（本机删了 21 套自带主题）；新增主题预览等用例通过。
+- `webapp-install-test`、`battery-status-test`、`image-picker-test`、`dock-test`、`bar-test`、`battery-test`、`hyprland-window-close-all-test`、`menu-images-test`、`audio-test`、`audio-pactl-test`、`launch-browser-test` 通过。
+- `notifications-test`（`windowsForSource is not defined`）与 `menu-test`（`ctrl`/`important` 字段）为既有陈旧测试夹具失败；`theme-templates-test` / `theme-install-guards-test` 为既有缺主题失败。
+- `omarchy-restart-shell` 重测 `RC=0`（首次暴露 `omarchy_shell_pids: command not found`，已补 helper）；通知服务注册约 2.4s，上游 2s 等待窗偶发报 `notification service did not become ready`。
+- `omarchy-launch-app -- echo hi` rc=0；`setsid omarchy-launch-app -p OOMPolicy=continue -- sleep 2` 落到 `app-graphical.slice/app-niri-sleep-*.scope`，`OOMPolicy=continue` / `Slice=app-graphical.slice` 已核对。
+- 壳重启后 `omarchy-shell shell ping` → ok；`omarchy-shell notifications notify` → rc=0；`osd show` 带 `audioSink` 返回 `ok`、非法 JSON 返回 `invalid payload: not-json`。
+- `launch-tui-test` 与 `command-operand-boundaries-test` 仍因旧夹具（uwsm-app stub / 终端解析环境）失败，未视为运行时错误。
+
+**边界/遗留**：vendored 源码快照未同步（P5）；未追 `832a10b` 之后的新提交。
