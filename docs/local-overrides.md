@@ -12,7 +12,7 @@
 ## 0. 先记住三条分层规则
 
 1. **`~/bin` 在 `$OMARCHY_PATH/bin` 之前**（quickshell 的 PATH 顺序）→ 同名垫片永远赢。
-   `omarchy-update`、`uwsm-app`、`hyprctl` 全靠这条生效。
+   `omarchy-update`、`hyprctl` 全靠这条生效。
    `omarchy-update` 还有第二个入口：CLI `omarchy update` 的 dispatcher 走绝对路径
    `$OMARCHY_BIN_DIR/omarchy-update`、绕开 PATH —— 所以 2026-09-30 起那份文件顶部有三行**委派**
    到本垫片（条目见 §8 第 19 项；想跑上游真身是 `omarchy-update --upstream`）。
@@ -65,7 +65,7 @@
 | 路径 | 内容 | 生效方式 |
 |---|---|---|
 | `shell/` | 移植后的 Omarchy Quickshell 源码（层 1） | `install.sh` 把覆盖层 `git apply` 进 `$OMARCHY_PATH`（幂等），或手工 `~/bin/omarchy-niri-repatch` |
-| `port-bin/*`（PATH-first 垫片） | `hyprctl`、`uwsm-app`、`materal-update`、`omarchy-update`、`omarchy-show-logo`、`omarchy-niri-monitor-modes`、`omarchy-hyprland-monitor-persist`、`omarchy-niri-system`、`omarchy-niri-apply-theme`、`omarchy-niri-repatch`、`omarchy-picker-warmup`、`omarchy-display-text-size`、`omarchy-powerprofiles-{list,set}`、`omarchy-sleep-lock-start`、`omarchy-launch-screensaver`、`omarchy-avatar` | `install.sh` 拷进 `~/bin`（PATH-first） |
+| `port-bin/*`（PATH-first 垫片） | `hyprctl`、`materal-update`、`omarchy-update`、`omarchy-show-logo`、`omarchy-niri-monitor-modes`、`omarchy-hyprland-monitor-persist`、`omarchy-niri-system`、`omarchy-niri-apply-theme`、`omarchy-niri-repatch`、`omarchy-picker-warmup`、`omarchy-display-text-size`、`omarchy-powerprofiles-{list,set}`、`omarchy-sleep-lock-start`、`omarchy-launch-screensaver`、`omarchy-avatar` | `install.sh` 拷进 `~/bin`（PATH-first） |
 | `niri-port/niri.patch` + `Niri.qml` + `plugins/blurwallpaper` | 覆盖层，挺过 `omarchy update` | `~/bin/omarchy-niri-repatch`（幂等） |
 | `niri-port/plugin-patches/` | 1 个当前补丁（clone `jianlongliu.workspaces`；`io.github.jeocrypto.launchpad` 的补丁 2026-12-03 随 Spotlight Apps 移除；`ronald.input-sources` / `meviusisback.ai-subs` 的补丁已归档到备份根；**bar 那条 2026-10-04 已退役**，浮空 bar 的改动并进 `niri-port/niri.patch`，见 `docs/plugins.md` §5.4）（+ README 说明怎么生成/怎么重放） | 手工 `git apply`（无自动重放器） |
 | `scripts/kdl-sync.sh`、`scripts/local-files-sync.sh` | 机器 ↔ 仓库的对账：前者比 `home/.config/niri/*.kdl`（家目录占位符），后者比 `home/.config/`（除 niri）+ `split-lock/ir-light`（逐字节） | 各自直接跑；不在本机则 `skip` |
@@ -105,7 +105,6 @@
 | 名字 | 说明 | 仓库里有? |
 |---|---|---|
 | `hyprctl` | Hyprland 兼容层（脚本改了 `monitors`/`eval` 等才在 niri 上跑得动） | ✅ `port-bin/` |
-| `uwsm-app` | 吃掉 `uwsm-app -- <cmd>`（niri 没有 uwsm）。**里面绝不能有 `setsid`**（见垫片卷 `docs/shims.md` §8 第 22 条） | ✅ |
 | `materal-update` | 取色/重上色 | ✅ |
 | `omarchy-niri-system` | logout/reboot/shutdown 统一入口（logind D-Bus，免密） | ✅ |
 | `omarchy-niri-apply-theme` | 按主题 token 写 niri 的边框渐变（两带方案） | ✅ |

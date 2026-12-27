@@ -18,10 +18,9 @@ standalone installer** — it assumes a working Arch + niri login session and an
 - The Omarchy source with the QML/Niri port applied (`shell/Commons/Niri.qml`, patched
   `Bar.qml` / `Workspaces.qml` / `Background.qml`).
 - `port-bin/` — the PATH-first override scripts that translate the Hyprland-coupled bits to niri
-  (the `hyprctl` shim is the critical one; `uwsm-app` rescues every `uwsm-app -- <cmd>` call site
-  in Omarchy's `bin/`, which is a uwsm-session facility a niri session does not have; `omarchy-update`
-  replaces the upstream updater, which assumes the Omarchy package repo is configured; plus the
-  picker warm-up and the display text-size shim).
+  (the `hyprctl` shim is the critical one; `omarchy-update` replaces the upstream updater, which
+  assumes the Omarchy package repo is configured; plus the picker warm-up and the display
+  text-size shim).
 - `niri-port/` — the idempotent overlay patch (`niri.patch` + `Niri.qml`) that survives `omarchy update`,
   plus `plugin-patches/` (local edits to third-party bar plugins, applied by hand — nothing replays them).
 - `home/.config/` — the machine's `~/.config` mirror: the niri config this machine runs (`niri/*.kdl`,
@@ -42,7 +41,7 @@ standalone installer** — it assumes a working Arch + niri login session and an
 - `docs/behavior.md` — behavior volume (keys and dedup, system actions, power/backlight,
   screensaver, input sources, menu behavior, picker performance and warm-up, battery work).
 - `docs/plugins.md` — the plugin volume (bar plugin layer, per-plugin local patches and ops).
-- `docs/shims.md` — the shim volume (`hyprctl`, `uwsm-app`, `omarchy-update`, `display-text-size`,
+- `docs/shims.md` — the shim volume (`hyprctl`, `omarchy-update`, `display-text-size`,
   `picker-warmup`, … the PATH-first overrides).
 - `docs/upstream.md` — keeping up with upstream (overlay replay, merge baselines, release flow).
 - `docs/local-overrides.md` — what this machine has beyond the repo, and how to roll it back.

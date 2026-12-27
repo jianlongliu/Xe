@@ -381,6 +381,9 @@ niri 没有运行时 IPC 能改这些，所以三层都要接：
     **边界（垫片只解决"调用死掉"，不解决调用方语义错误）**：`omarchy-toggle-nightlight` 调
     `uwsm-app -- hyprsunset`，niri 上 hyprsunset 本身没意义（§8 第 19 条一带）；`omarchy-launch-or-focus`
     的默认命令写成 `uwsm-app -- $WINDOW_PATTERN`，把窗口匹配串当命令——这两个是上游调用方的毛病，另议。
+    **2026-12-25 退役**：上游 `2af05b7` 用原生 systemd 会话 + `omarchy-launch-app` 取代 uwsm；
+    `uwsm-app` 调用点全部切换，`~/bin/uwsm-app`、`port-bin/uwsm-app`、`port-bin/tests/test-uwsm-app-shim.sh`
+    已删除（见 `docs/upstream.md` §8.42）。
 
 ---
 

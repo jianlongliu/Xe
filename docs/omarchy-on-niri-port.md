@@ -129,7 +129,6 @@ hyprctl 调用面有界、可直接映射。
 | `~/.config/omarchy/backgrounds/{tonal-spot,catppuccin}` | 共享壁纸库软链 → `/data/Pictures/Wallpapers`（所有主题翻同一套图，§8.12） |
 | `~/omarchy-wallpaper-aio/` | 参考仓库 `jianlongliu/omarchy-wallpaper-aio` 的克隆：只含 `setup.sh`（把主题背景目录软链到壁纸库，§8.12） |
 | `~/bin/omarchy-niri-system` (+x) | **统一系统动作入口**：logout→`niri msg action quit --skip-confirmation`、reboot→logind D-Bus `Manager.Reboot`、shutdown→logind D-Bus `Manager.PowerOff`（均免密），统一 OSD+关窗+分发 |
-| `~/bin/uwsm-app` (+x) | **uwsm-app 垫片**：把 Omarchy `bin/` 里 ~30 处 `uwsm-app -- <cmd>` 调用一次救活（niri 会话没有 uwsm，原本全部静默死在 `setsid: failed to execute uwsm-app`）；丢掉 uwsm-app 自身选项后**原样 `exec "$@"`**——**故意不加 `setsid`**（2026-09-20，v1.1：会让 `systemd-run` 的 unit 秒退并清 cgroup，见 §8 第 22 条）；不做 systemd scope 记账（§8 第 22 条；仓库副本 `port-bin/uwsm-app`，离线回归测试 `port-bin/tests/test-uwsm-app-shim.sh`，13 项含 systemd-run 那条）|
 | `~/bin/omarchy-niri-repatch` (+x) | 上游更新后重放 niri 移植覆盖层（patch + `Niri.qml` + `plugins/*`）|
 | `~/bin/omarchy-powerprofiles-list` + `~/bin/omarchy-powerprofiles-set` (+x) | **TLP 感知**的电源 profile 脚本（见 §8 第 11 条）：优先 `powerprofilesctl`，缺则回退 D-Bus `net.hadess.PowerProfiles` |
 | `~/bin/yay` (+x) | **AUR 助手垫片 → paru**：上游 4 处 `yay` 调用（菜单 Install → AUR、Remove → Package 的预览、`omarchy-pkg-aur-add`、`omarchy-update-aur-pkgs`）在本机只装了 paru、`yay` 不存在，`yay -Slqa` 取空 ⇒ 菜单那两个 TUI 打开是空的；垫片把参数原样透传给 paru，只把 yay `-Gp` 那四行头补回来（上游 `tail -n +5` 要用）（§8 第 34 条；仓库副本 `port-bin/yay`，离线回归测试 `port-bin/tests/test-yay-shim.sh`，4 项）|

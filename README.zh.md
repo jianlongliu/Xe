@@ -17,7 +17,7 @@ Arch + niri 登录会话、并且**已经装好 Omarchy**（或者你会先装 O
 - 打了 QML/Niri 移植的 Omarchy 源码（`shell/Commons/Niri.qml`、打了 patch 的
   `Bar.qml` / `Workspaces.qml` / `Background.qml`）。
 - `port-bin/` — 放进 `PATH` 最前面的覆盖脚本，把跟 Hyprland 耦合的部分翻译到 niri
-  （其中 `hyprctl` 垫片是最关键的一个；另有 `uwsm-app`、`omarchy-update`、
+  （其中 `hyprctl` 垫片是最关键的一个；另有 `omarchy-update`、
   `omarchy-picker-warmup`、`omarchy-display-text-size`）。
 - `default/systemd/user/` — 随移植分发的用户单元（选择器预热）。
 - `niri-port/` — 幂等的覆盖层 patch（`niri.patch` + `Niri.qml`），能在 `omarchy update` 之后存续。
@@ -35,7 +35,7 @@ Arch + niri 登录会话、并且**已经装好 Omarchy**（或者你会先装 O
 - `docs/behavior.md` — 功能调整卷：按键与去重、system 动作、电源与背光、screensaver、输入源、
   菜单行为、选择器性能与预热、耗电专项。
 - `docs/plugins.md` — 插件卷：bar 插件层总览、逐插件魔改与运维。
-- `docs/shims.md` — 垫片卷：`hyprctl`、`uwsm-app`、`omarchy-update`、`display-text-size`、
+- `docs/shims.md` — 垫片卷：`hyprctl`、`omarchy-update`、`display-text-size`、
   `picker-warmup` 等 PATH-first 覆盖脚本。
 - `docs/upstream.md` — 上游跟进卷：覆盖层重放、合并基线、上游小更新、发布流程。
 - `docs/local-overrides.md` — 本机改动总账：相对仓库多出/改过的一切与回退方式。
@@ -66,7 +66,7 @@ Arch + niri 登录会话、并且**已经装好 Omarchy**（或者你会先装 O
 Xe/
 ├── shell/        <- 移植后的 Omarchy Quickshell 源码（层1）
 ├── bin/          <- Omarchy 自己的脚本（上游原样，未改）
-├── port-bin/     <- 移植胶水：hyprctl 垫片 + uwsm-app 垫片 + omarchy-update/picker-warmup/display-text-size 垫片
+├── port-bin/     <- 移植胶水：hyprctl 垫片 + omarchy-update/picker-warmup/display-text-size 垫片
 │                     + niri 的 system/power/theme/repatch 脚本
 │                     install.sh 会把这些拷进 ~/bin（PATH 最前、挺过 `omarchy update`）
 ├── niri-port/    <- 覆盖层：niri.patch + Niri.qml（每次更新后重放）
