@@ -156,6 +156,13 @@ output=$("$CLI" hw asus)
 assert_output_contains "partial hardware prefix renders matching commands" "$output" "omarchy hw asus rog"
 assert_output_contains "partial hardware prefix includes nested match" "$output" "omarchy hw asus zenbook ux5406aa"
 
+output=$("$CLI" theme bg --help)
+assert_output_contains "prefix --help renders matching commands" "$output" "omarchy theme bg next"
+assert_output_contains "prefix --help includes bg set" "$output" "omarchy theme bg set"
+
+output=$("$CLI" theme bg -h)
+assert_output_contains "prefix -h renders matching commands" "$output" "omarchy theme bg next"
+
 # omarchy-agent takes only flags, so a word after it names the account
 # commands rather than reaching the agent launcher.
 output=$("$CLI" agent account)
@@ -279,6 +286,12 @@ pass "safe dispatch works for theme list"
 
 "$CLI" theme current >/dev/null
 pass "safe dispatch works for theme current"
+
+make_tmpdir EMPTY_THEME_HOME
+status=0
+HOME="$EMPTY_THEME_HOME" XDG_CACHE_HOME="$EMPTY_THEME_HOME/cache" OMARCHY_PATH="$EMPTY_THEME_HOME" "$CLI" theme switcher || status=$?
+(( status == 3 )) || fail "theme switcher reports an empty picker"
+pass "theme switcher reports an empty picker"
 
 "$CLI" font list >/dev/null
 pass "safe dispatch works for font list"
@@ -524,8 +537,38 @@ assert_output_contains "theme preview shows ANSI palette strips" "$preview_outpu
 
 mkdir -p "$PI_TMPDIR/.config/omarchy/themes/Walk Handmade Theme"
 cp "$NEXT_THEME/colors.toml" "$PI_TMPDIR/.config/omarchy/themes/Walk Handmade Theme/"
-preview_output=$(OMARCHY_PATH="$ROOT" HOME="$PI_TMPDIR" "$ROOT/bin/omarchy-dev-theme-preview" "Walk Handmade Theme" --no-color --no-osc)
-assert_output_contains "theme preview finds a hand-made theme by its folder name" "$preview_output" "themes/Walk Handmade Theme/colors.toml"
+preview_output=$(TMPDIR="$PI_TMPDIR/missing-preview-tmp" OMARCHY_PATH="$ROOT" HOME="$PI_TMPDIR" "$ROOT/bin/omarchy-dev-theme-preview" "Walk Handmade Theme" --no-color --no-osc)
+assert_output_contains "theme preview finds a hand-made theme without a writable TMPDIR" "$preview_output" "themes/Walk Handmade Theme/colors.toml"
+
+legacy_alacritty_dir="$PI_TMPDIR/.config/omarchy/themes/Gruvbox"
+legacy_preview_tmp="$PI_TMPDIR/preview-tmp"
+mkdir -p "$legacy_alacritty_dir" "$legacy_preview_tmp"
+touch "$legacy_alacritty_dir/light.mode"
+cat >"$legacy_alacritty_dir/alacritty.toml" <<'EOF'
+[colors.primary]
+background = "#121314"
+foreground = "#e1e2e3"
+
+[colors.normal]
+black = "#121314"
+red = "#cc241d"
+green = "#98971a"
+yellow = "#d79921"
+blue = "#458588"
+magenta = "#b16286"
+cyan = "#689d6a"
+white = "#e1e2e3"
+EOF
+
+preview_output=$(TMPDIR="$legacy_preview_tmp" OMARCHY_PATH="$ROOT" HOME="$PI_TMPDIR" "$ROOT/bin/omarchy-dev-theme-preview" "$legacy_alacritty_dir" --no-color --no-osc)
+assert_output_contains "theme preview converts an alacritty-only theme directory" "$preview_output" "#121314"
+assert_output_contains "theme preview honors an alacritty-only theme's light mode marker" "$preview_output" "Mode:  light"
+
+preview_output=$(TMPDIR="$legacy_preview_tmp" OMARCHY_PATH="$ROOT" HOME="$PI_TMPDIR" "$ROOT/bin/omarchy-dev-theme-preview" "Gruvbox" --no-color --no-osc)
+assert_output_contains "theme preview prefers an exact alacritty-only theme name over the bundled normalized theme" "$preview_output" "#e1e2e3"
+
+[[ ! -e $legacy_alacritty_dir/colors.toml && -z $(ls -A "$legacy_preview_tmp") ]] || fail "theme preview leaves an alacritty-only theme and the temp directory as it found them"
+pass "theme preview leaves an alacritty-only theme and the temp directory as it found them"
 
 tokyo_fg=$(awk -F'"' '/^foreground =/ { print $2; exit }' "$ROOT/themes/tokyo-night/colors.toml")
 tokyo_light_fg=$(awk -F'"' '/^light_foreground =/ { print $2; exit }' "$ROOT/themes/tokyo-night/colors.toml")

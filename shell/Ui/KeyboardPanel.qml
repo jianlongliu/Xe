@@ -168,14 +168,13 @@ PanelWindow {
   // animate, but keyboard/click ownership must release the moment the
   // logical close fires — otherwise the user is locked out until it ends.
   //
-  // Prime with Exclusive on every open, then settle on OnDemand. Hyprland
-  // focuses OnDemand when a surface first maps, but not when an already-mapped
-  // fade-out surface changes from None back to OnDemand. Exclusive also takes
-  // focus when the previously focused application has constrained the pointer.
-  // The brief prime covers both cases; OnDemand then releases compositor-wide
-  // pointer hit-testing so clicks can reach the dismissal windows below.
+  // niri port: stay Exclusive while the panel is open. niri does not keep
+  // map-time focus when the surface drops from Exclusive to OnDemand, so the
+  // upstream prime bounces focus back to the toplevel after ~40ms (a visible
+  // focus-ring blink) and leaves the panel unable to receive keys. Pointer
+  // routing is governed by the surface mask, not by keyboard interactivity.
   WlrLayershell.keyboardFocus: open && !yielding
-    ? (focusPrimed ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.Exclusive)
+    ? WlrKeyboardFocus.Exclusive
     : WlrKeyboardFocus.None
 
   onBackingWindowVisibleChanged: beginFocusPrime()
@@ -219,7 +218,7 @@ PanelWindow {
   // from vertical centering of the widget row), which is why `cardOrigin`
   // below uses `barThickness` for the perpendicular axis instead of this y.
   readonly property point anchorScreenPos: {
-    anchorWatcher.transform  // reactive dependency
+    const _ = anchorWatcher.transform  // reactive dependency
     if (!anchorItem || !anchorWindow) return Qt.point(0, 0)
     return anchorItem.mapToItem(anchorWindow.contentItem, 0, 0)
   }
@@ -274,6 +273,10 @@ PanelWindow {
   // bar-window content coordinates in barPoint() below.
   readonly property real barW: anchorWindow ? anchorWindow.width : screenW
   readonly property real barH: anchorWindow ? anchorWindow.height : 0
+  readonly property string sectionAlign: {
+    const _ = [open, bar ? bar.layoutConfig : null, anchorWatcher.transform]
+    return bar && typeof bar.popoutAlignOf === "function" ? bar.popoutAlignOf(coordinatorKey) : ""
+  }
   readonly property point cardOrigin: {
     if (!anchorItem || !bar) return Qt.point(margin, margin)
     var x = 0, y = 0
@@ -283,18 +286,16 @@ PanelWindow {
     } else if (centerOnBar) {
       x = barPos === "left" ? barEdgeMargin + barThickness + gap : screenW - barEdgeMargin - barThickness - contentWidth - gap
       y = screenH / 2 - drawnHeight / 2
-    } else if (barPos === "bottom") {
-      x = anchorScreenPos.x + anchorW / 2 - contentWidth / 2
-      y = screenH - barEdgeMargin - barThickness - drawnHeight - gap
-    } else if (barPos === "left") {
-      x = barEdgeMargin + barThickness + gap
-      y = anchorScreenPos.y + anchorH / 2 - drawnHeight / 2
-    } else if (barPos === "right") {
-      x = screenW - barEdgeMargin - barThickness - contentWidth - gap
-      y = anchorScreenPos.y + anchorH / 2 - drawnHeight / 2
-    } else { // "top" (default)
-      x = anchorScreenPos.x + anchorW / 2 - contentWidth / 2
-      y = barEdgeMargin + barThickness + gap
+    } else if (barPos === "left" || barPos === "right") {
+      x = barPos === "left" ? barEdgeMargin + barThickness + gap : screenW - barEdgeMargin - barThickness - contentWidth - gap
+      y = sectionAlign === "start" ? margin
+        : (sectionAlign === "end" ? screenH - drawnHeight - margin
+          : anchorScreenPos.y + anchorH / 2 - drawnHeight / 2)
+    } else { // "top" (default) or "bottom"
+      x = sectionAlign === "start" ? margin
+        : (sectionAlign === "end" ? screenW - contentWidth - margin
+          : anchorScreenPos.x + anchorW / 2 - contentWidth / 2)
+      y = barPos === "bottom" ? screenH - barEdgeMargin - barThickness - drawnHeight - gap : barEdgeMargin + barThickness + gap
     }
     x = Math.max(margin, Math.min(x, screenW - contentWidth - margin))
     y = Math.max(margin, Math.min(y, screenH - drawnHeight - margin))

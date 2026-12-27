@@ -1,7 +1,7 @@
 import QtQuick
-import Quickshell
 import Quickshell.Wayland
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 
 BarWidget {
@@ -12,6 +12,7 @@ BarWidget {
   readonly property var toplevel: ToplevelManager.activeToplevel
   readonly property string title: toplevel ? (toplevel.title || toplevel.appId || "") : ""
   readonly property int maxLabelWidth: Number(setting("maxWidth", 280))
+  readonly property bool tooltipHovered: visible && opacity > 0 && mouseArea.containsMouse
 
   visible: title !== "" && !vertical
   implicitWidth: visible ? Math.min(maxLabelWidth, labelText.implicitWidth) + Style.spacing.controlPaddingX * 2 : 0
@@ -29,18 +30,12 @@ BarWidget {
 
     Text {
       id: labelText
+      textFormat: Text.PlainText
       anchors.verticalCenter: parent.verticalCenter
       anchors.left: parent.left
       width: parent.width
       text: root.title
-      // root.title is a Wayland toplevel's title -- set by whatever
-      // application owns that window, not this shell. QML's default
-      // Text.AutoText auto-detects and renders rich text, which can embed
-      // <img> tags and trigger the shell into loading arbitrary local or
-      // remote resources just from a window's title. Force plain text so
-      // untrusted window titles are always displayed literally.
-      textFormat: Text.PlainText
-      color: root.bar ? root.bar.barForeground : Color.foreground
+      color: root.bar ? root.bar.barForeground : Commons.Color.foreground
       font.family: root.bar ? root.bar.fontFamily : Style.font.family
       font.pixelSize: Style.font.body
       elide: Text.ElideRight
@@ -49,6 +44,7 @@ BarWidget {
   }
 
   MouseArea {
+    id: mouseArea
     anchors.fill: parent
     hoverEnabled: true
     acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton

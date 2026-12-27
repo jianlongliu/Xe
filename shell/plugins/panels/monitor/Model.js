@@ -124,7 +124,7 @@ function resolutionLabel(resolution, availableModes, compact) {
   if (!match) return String(resolution)
   var w = Number(match[1])
   var h = Number(match[2])
-  if (!compact) {
+  if (compact === false) {
     var rate = resolutionRefreshRate(resolution, availableModes)
     return w + "×" + h + (rate > 0 ? "@" + rate + "Hz" : "")
   }

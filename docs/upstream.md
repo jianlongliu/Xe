@@ -1,6 +1,6 @@
 # 上游跟进 — Omarchy on niri 卷（upstream）
 
-> **2026-12-25 当前状态**：运行树在 `dfd243718` 基础上按 §8.42 同步到上游钉点 `832a10b`（12-22）的 P1–P4 批次（通知/电池/OSD/面板贴边/音频端口/systemd 启动器；vendored 源码快照仍为 `2ebf5971a`，全量 FF 未做）。`niri.patch` 为 304 文件 / 1113 hunk / 31966 行、md5 `27032d31895ab865136b9a544e0e1aa5`；运行树 `--reverse --check` 与干净 `2ebf5971a` 上 `git apply --check` 双过。Migration 分流已清零：4.6 留下的 8 条于 2026-12-11 全部标为 abandoned（输入法自定义、浏览器策略可选、6 条缺 `omarchy-settings`），`omarchy-migrate --pending` 为空，见 §8.40。本卷下方保留各阶段历史快照，不应把旧记录当作当前验收结果。
+> **2026-12-27 当前状态**：运行树在 `dfd243718` 基础上按 §8.42 同步到上游钉点 `832a10b`（12-22）的 P1–P4 批次（通知/电池/OSD/面板贴边/音频端口/systemd 启动器）；vendored 源码快照已按 §8.43 同步到当前运行树（全量 FF 未做）。`niri.patch` 为 304 文件 / 1113 hunk / 31966 行、md5 `27032d31895ab865136b9a544e0e1aa5`；运行树 `--reverse --check` 与干净 `2ebf5971a` 上 `git apply --check` 双过。Migration 分流已清零：4.6 留下的 8 条于 2026-12-11 全部标为 abandoned（输入法自定义、浏览器策略可选、6 条缺 `omarchy-settings`），`omarchy-migrate --pending` 为空，见 §8.40。本卷下方保留各阶段历史快照，不应把旧记录当作当前验收结果。
 
 > 文档只有一份：本文件（`docs/upstream.md`）。
 > 本卷 2026-09-20 从 `docs/omarchy-on-niri-port.md` 抽出（模块化拆分），**编号一律沿用原号** ——
@@ -1020,4 +1020,12 @@ bar 仍无法用 region 抗锯齿：niri 的 `ext_background_effect` 遮罩在�
 - 壳重启后 `omarchy-shell shell ping` → ok；`omarchy-shell notifications notify` → rc=0；`osd show` 带 `audioSink` 返回 `ok`、非法 JSON 返回 `invalid payload: not-json`。
 - `launch-tui-test` 与 `command-operand-boundaries-test` 仍因旧夹具（uwsm-app stub / 终端解析环境）失败，未视为运行时错误。
 
-**边界/遗留**：vendored 源码快照未同步（P5）；未追 `832a10b` 之后的新提交。
+**边界/遗留**：未追 `832a10b` 之后的新提交。
+
+### 8.43 Vendored 源码快照同步（P5，2026-12-27）
+
+**范围**：按 §8.29 的规则，以运行树 `~/.local/share/omarchy` 为源覆盖仓库 `bin/`、`shell/`、`default/`、`test/`，并补 `etc/systemd/user/app-graphical.slice`（保留仓库专属 `default/systemd/user/omarchy-{picker-warmup,clamshell-watch}.service` 与 `etc/polkit-1/`）。`themes/` **不随本轮同步**（用户 2026-12-27 决定保持仓库现有 23 套，不引入上游 `anduril-bluechip` 等主题改动，也不把运行树只留 catppuccin 的删除状态带进仓库）。`config/`、`install/`、`applications/`、`icons/`、`manual/`、`migrations/` 与运行树无实质差异，未改。排除所有 `__pycache__` / `.pyc`。`shell/Commons/Niri.qml`、`shell/plugins/blurwallpaper/` 等未跟踪的移植文件一并收进仓库。
+
+**规模**：229 个已跟踪文件变更（+8041/−2154）+ 39 个新增文件（含 `bin/omarchy-launch-app`、`etc/systemd/user/app-graphical.slice`、`shell/Commons/PulseAudio.qml`、`default/splash/`、新安全脚本与 `shell/plugins/voice/` 等）；`themes/` 仍为仓库原 23 套、无改动。`scripts/check-doc-refs.py` 检查通过；变更/新增文件无 `/home/jianlongliu` 绝对路径命中。
+
+**边界**：快照内容 = 运行树当前状态（`2ebf5971a` + 历次覆盖层 + P1–P4）除 `themes/`，不是某个上游 commit 的纯上游树；`niri.patch` 未变；7 个 `home/.config/niri/*.kdl` 改动仍未暂存。
