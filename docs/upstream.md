@@ -1,6 +1,6 @@
 # 上游跟进 — Omarchy on niri 卷（upstream）
 
-> **2026-12-27 当前状态**：运行树在 `dfd243718` 基础上按 §8.42 同步到上游钉点 `832a10b`（12-22）的 P1–P4 批次（通知/电池/OSD/面板贴边/音频端口/systemd 启动器）；vendored 源码快照已按 §8.43 同步到当前运行树（全量 FF 未做）。`niri.patch` 为 304 文件 / 1113 hunk / 31966 行、md5 `27032d31895ab865136b9a544e0e1aa5`；运行树 `--reverse --check` 与干净 `2ebf5971a` 上 `git apply --check` 双过。Migration 分流已清零：4.6 留下的 8 条于 2026-12-11 全部标为 abandoned（输入法自定义、浏览器策略可选、6 条缺 `omarchy-settings`），`omarchy-migrate --pending` 为空，见 §8.40。本卷下方保留各阶段历史快照，不应把旧记录当作当前验收结果。
+> **2026-12-27 当前状态**：运行树在 `dfd243718` 基础上同步到上游钉点 `832a10b`（12-22）：§8.42 的 P1–P4 + §8.44 的 feature 批次（Tailscale / Voice / Phone / local-models / Antigravity 账户 / i18n / 测试夹具；`agent computer` / `agent browser` 除外）。`niri.patch` 为 814 文件 / 7932 hunk / 190919 行、md5 `8c9df92ba4fd3aff8cece1299fc3c319`；运行树 `--reverse --check` 与干净 `2ebf5971a` 上 `git apply --check` 双过。vendored 源码快照按 §8.43/§8.44 同步到当前运行树（`themes/` 仍为仓库原 23 套，全量 FF 未做）。Migration 分流已清零：4.6 留下的 8 条于 2026-12-11 全部标为 abandoned（输入法自定义、浏览器策略可选、6 条缺 `omarchy-settings`），`omarchy-migrate --pending` 为空，见 §8.40。本卷下方保留各阶段历史快照，不应把旧记录当作当前验收结果。
 
 > 文档只有一份：本文件（`docs/upstream.md`）。
 > 本卷 2026-09-20 从 `docs/omarchy-on-niri-port.md` 抽出（模块化拆分），**编号一律沿用原号** ——
@@ -1029,3 +1029,20 @@ bar 仍无法用 region 抗锯齿：niri 的 `ext_background_effect` 遮罩在�
 **规模**：229 个已跟踪文件变更（+8041/−2154）+ 39 个新增文件（含 `bin/omarchy-launch-app`、`etc/systemd/user/app-graphical.slice`、`shell/Commons/PulseAudio.qml`、`default/splash/`、新安全脚本与 `shell/plugins/voice/` 等）；`themes/` 仍为仓库原 23 套、无改动。`scripts/check-doc-refs.py` 检查通过；变更/新增文件无 `/home/jianlongliu` 绝对路径命中。
 
 **边界**：快照内容 = 运行树当前状态（`2ebf5971a` + 历次覆盖层 + P1–P4）除 `themes/`，不是某个上游 commit 的纯上游树；`niri.patch` 未变；7 个 `home/.config/niri/*.kdl` 改动仍未暂存。
+
+### 8.44 上游 feature 批次（Tailscale / Voice / Phone / local-models / Antigravity / i18n / 测试，2026-12-27）
+
+**范围（钉点仍是 `832a10b`）**：把上一轮「不做」清单里可在这台 niri 机上落地的部分补齐；`agent computer` / `agent browser` 按用户决定**不做**（Hyprland 原生 socket + `special:agent` 工作区），ISO/打包、zram/LimitNICE/cgroup 系统调优、migrations、China ISO、Secure Boot、Chrome 默认仍不动。
+
+- **Tailscale**：`shell/plugins/panels/tailscale/{Model.js,Panel.qml,README.md,Service.qml}` 换 832；补 `bin/omarchy-tailscale-bridge`、`omarchy-tailscale-send`、`omarchy-tailscale-receive`、`omarchy-remove-service-tailscale`，`default/systemd/user/omarchy-tailscale-bridge{,-receive}@.service` 与 `omarchy-tailscale-receive.service`。
+- **Voice**：新增 `default/voice/omarchy_voice/`（12 文件）、`shell/plugins/voice/{Voice.qml,VoiceModel.js,manifest.json}`、`bin/omarchy-voice` 换 832。
+- **Phone**：新增 `default/phone/omarchy_phone/`（7 文件）、16 个 `bin/omarchy-*phone*`、`default/agents/skills/omarchy-phone/`。真用需要 `scrcpy`（extra 5.2-1）与 `omarchy-android-control`（`pacman -Si` 查无该包，未安装）。
+- **local-models**：`shell/plugins/local-models/Models.qml`、`bin/omarchy-models`。
+- **Antigravity 多账户**：12 个 `bin/omarchy-agent-account-*` 换 832、`bin/omarchy-agent-usage-agy`/`omarchy-agent-usage-update`、`bin/omarchy-install-ai-cli*`、`omarchy-pkg-add-curated`、`shell/plugins/agents/{Panel.qml,README.md}`（Panel 手工合 6 处 hunk：agy signOut/startAdd/signInAgain 判断、localModelUnavailable、UsageNote 锚点）；本机无 `agy`，功能代码在位。
+- **i18n**：`default/i18n/` 全量换 832（50 语言），再补回 en/zh-CN 的 Niri 菜单标签（`setup.config.hyprland` / `update.config.hyprland`）与 `setup.monitors`。
+- **测试**：`test/` 全量换 832（451 文件），`notifications/logic.cjs` 补回 niri 的 `Niri` alias 与 fullscreen 语义；测试带动的上游修正一并收：`bin/omarchy-bar`（默认 bar 背景 `none`）、`omarchy-notification-send`（`--body-text`）、`omarchy-clipboard-*`（新增 `clipboard-send`）、`omarchy-install-ai-*`、`omarchy-shell-config`、`omarchy-dev-font`、`default/config`（`config/omarchy/shell.json`、extensions、herdr）、`default/fonts/omarchy/`（字体 + `ladybird.svg`）。
+- **仓库快照**：按 §8.43 规则重同步 `bin/ shell/ default/ config/ test/`（`themes/` 不动，保留仓库专属 service/polkit）。`check-doc-refs.py` 22 卷 981 条引用 0 失效。
+
+**补丁**：`niri.patch` = 814 文件 / 7932 hunk / 190919 行、md5 `8c9df92ba4fd3aff8cece1299fc3c319`（含新增的 voice/phone/i18n/tests 文件）；运行树 `--reverse --check` 与干净 `2ebf5971a` forward-check 双过。
+
+**验证（已实测）**：以下测试全绿：`tailscale-test`、`tailscale-receive-test`、`voice-test`、`phone-agent-test`、`launch-phone-test`、`local-models-test`、`agent-usage-agy-test`、`agent-usage-update-test`、`agent-usage-accounts-test`、`agent-usage-partition-test`、`agent-usage-shared-test`、`agent-usage-grok-test`、`agents-panel-test`、`notifications-test`、`menu-test`、`image-picker-test`、`launch-tui-test`、`command-operand-boundaries-test`；改过的 QML `qmllint` 通过；壳重启后 `omarchy-shell shell ping` → ok。`agent-account-test` 仅剩环境断言（`/usr/share/polkit-1/actions/org.omarchy.pkg-add-curated.policy` 未装导致 mock pkexec 路径不触发），其余 ok。重启日志仍有既有的 `OverlayWindow.qml` `targetScreen` readonly 警告（niri 补丁旧问题，不在本轮范围）。

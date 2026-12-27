@@ -47,7 +47,7 @@ Panel {
   function signOutArgs(line) {
     if (!line || line.localModel || signOutProviders.indexOf(line.providerId) < 0) return []
     if (line.account) return [line.providerId, String(line.account.id)]
-    return ["claude", "codex", "grok"].indexOf(line.providerId) >= 0 ? [line.providerId, "primary"] : [line.providerId]
+    return ["agy", "claude", "codex", "grok"].indexOf(line.providerId) >= 0 ? [line.providerId, "primary"] : [line.providerId]
   }
 
   function forgets(line) {
@@ -650,6 +650,15 @@ Panel {
   readonly property int networkOfferCount: ownModelOffers.filter(function(offer) { return offer.host !== "" }).length
   // Local models offered for this machine, excluding a cabled-Spark link offer.
   readonly property int localModelOfferCount: ownModelOffers.filter(function(offer) { return offer.host === "" && !offer.link }).length
+  readonly property bool localModelUnavailable: showLocalModelUnavailable(localModelOfferCount,
+    localModelsService ? localModelsService.localRecipes : null, localModels)
+
+  function showLocalModelUnavailable(offerCount, recipes, models) {
+    if (recipes === null || offerCount > 0 || Object.values(models).some(function(model) {
+      return model.kind === "text" && model.fits === true && model.unit !== "removing"
+    })) return false
+    return recipes.every(function(recipe) { return recipe.kind !== "text" || recipe.available === false })
+  }
 
   function offerRecommended(offer, localCount) {
     return !!offer && offer.host === "" && !offer.link && offer.best === true && localCount > 1
@@ -1111,7 +1120,7 @@ Panel {
   }
 
   function startAdd(label) {
-    beginAdd(addProvider, (addChecks[addProvider] || "") === "additional", false,
+    beginAdd(addProvider, addProvider !== "agy" && (addChecks[addProvider] || "") === "additional", false,
       ["omarchy-agent-account-add", "--events", addProvider].concat(label !== "" ? [label] : []))
   }
 
@@ -1460,7 +1469,7 @@ Panel {
   // add view just like adding one.
   function signInAgain(p, account) {
     if (!supportsSignIn(p) || addStage === "running") return
-    beginAdd(p.providerId, !!account && account.primary !== true, true,
+    beginAdd(p.providerId, p.providerId !== "agy" && !!account && account.primary !== true, true,
       ["omarchy-agent-account-add", "--events", "--reauth",
         account && account.primary !== true ? String(account.id) : ":primary", p.providerId])
   }
@@ -2703,7 +2712,7 @@ Panel {
       }
 
       Column {
-        visible: root.ownModelOffers.length > root.networkOfferCount
+        visible: root.ownModelOffers.length > root.networkOfferCount || root.localModelUnavailable
         width: parent.width
         spacing: Style.space(10)
 
@@ -2713,6 +2722,17 @@ Panel {
           text: Commons.I18n.t("agents.blockOwnModel")
           foreground: root.foreground
           fontFamily: root.fontFamily
+        }
+
+        Text {
+          visible: root.localModelUnavailable
+          width: parent.width
+          text: Commons.I18n.t("agents.noFittingLocalModel")
+          textFormat: Text.PlainText
+          color: root.dim
+          font.family: root.fontFamily
+          font.pixelSize: Style.font.caption
+          wrapMode: Text.Wrap
         }
 
         Repeater {
@@ -3416,7 +3436,7 @@ Panel {
       }
 
       UsageNote {
-        anchors.left: sectionPlan.visible ? sectionPlan.right : sectionName.right
+        anchors.left: sectionPlan.visible ? sectionPlan.right : (sectionAccount.visible ? sectionAccount.right : sectionName.right)
         anchors.leftMargin: Style.space(8)
         anchors.verticalCenter: sectionName.verticalCenter
         visible: !section.editingName && !section.noteInRow && message !== ""
