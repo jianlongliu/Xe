@@ -137,8 +137,10 @@ PanelWindow {
       focusConfirmed = false
       hasRevealed = false
     }
-    targetScreen = shown ? focusedScreen() : null
-    if (shown) Niri.refreshMonitors()
+    if (shown) {
+      screen = focusedScreen()
+      Niri.refreshMonitors()
+    }
   }
   onDevicePixelRatioChanged: if (shown) Niri.refreshMonitors()
 

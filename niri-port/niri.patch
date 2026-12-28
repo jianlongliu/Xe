@@ -127754,7 +127754,7 @@ index a38fe9093..0bd9a0a3f 100644
  
    TextMetrics {
 diff --git a/shell/Ui/OverlayWindow.qml b/shell/Ui/OverlayWindow.qml
-index e0b3c322b..19f5dcb10 100644
+index e0b3c322b..6c36cae34 100644
 --- a/shell/Ui/OverlayWindow.qml
 +++ b/shell/Ui/OverlayWindow.qml
 @@ -1,12 +1,13 @@
@@ -127897,7 +127897,7 @@ index e0b3c322b..19f5dcb10 100644
      var name = monitor ? String(monitor.name || "") : ""
      for (var i = 0; i < Quickshell.screens.length; i++) {
        if (Quickshell.screens[i].name === name) return Quickshell.screens[i]
-@@ -50,30 +128,43 @@ PanelWindow {
+@@ -50,30 +128,45 @@ PanelWindow {
      return Quickshell.screens.length > 0 ? Quickshell.screens[0] : null
    }
  
@@ -127905,15 +127905,18 @@ index e0b3c322b..19f5dcb10 100644
 +  // Live monitor scaling does not emit a niri monitor event, so its cached
    // scale can lag behind Qt. Refresh on opening and on scale changes while open.
    onShownChanged: {
+-    targetScreen = shown ? focusedScreen() : null
+-    if (shown) Hyprland.refreshMonitors()
 +    remapping = false
 +    closeRecoveryAttempted = false
 +    if (!shown) {
 +      focusConfirmed = false
 +      hasRevealed = false
 +    }
-     targetScreen = shown ? focusedScreen() : null
--    if (shown) Hyprland.refreshMonitors()
-+    if (shown) Niri.refreshMonitors()
++    if (shown) {
++      screen = focusedScreen()
++      Niri.refreshMonitors()
++    }
 +  }
 +  onDevicePixelRatioChanged: if (shown) Niri.refreshMonitors()
 +
